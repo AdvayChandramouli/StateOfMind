@@ -32,6 +32,13 @@ Hotkey (hold) → AVFoundation capture → Whisper STT → Ollama cleanup/tags �
 
 Cloud sync, auth, multi-day trend reports, hotkey settings UI, full-window app.
 
+## Layout
+
+```
+src/app|models|views|resources   # app sources
+tests/unit|ui                    # unit + UI tests
+```
+
 ## Docs
 
 Product contracts, schema, and success criteria live in [`PRD.md`](PRD.md). Agent-facing architecture notes: [`.cursor/memory-bank/architecture.md`](.cursor/memory-bank/architecture.md).
