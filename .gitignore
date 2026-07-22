@@ -1,2 +1,22 @@
-.cursor/
-PRD.md
+# Xcode / macOS
+.DS_Store
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Local models / secrets (whisper ggml-*.bin, etc.)
+*.bin
+ggml-*.bin
+whisper-models/
+GoogleService-Info.plist
+.env
+.env.*
+
+# SwiftPM
+.build/
+.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
