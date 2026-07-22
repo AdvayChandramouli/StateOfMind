@@ -4,7 +4,7 @@ Primary source of truth for agents working on this repo. Fill sections as the ap
 
 ## Overview
 
-StateOfMind is a local-only macOS menubar journal PoC. Hold `Option + Space` to record voice entries; transcription, LLM cleanup/tagging, and persistence stay on-device. The app runs as a menubar-only agent (`LSUIElement`) with no Dock icon. SwiftData journal storage is in place (Task 2); Ollama JSON analysis client is in place (Task 3); AVFoundation audio recorder with amplitude is in place (Task 4); transcription router (Whisper → Speech fallback) is in place (Task 5); app wiring deferred to Task 7/8.
+StateOfMind is a local-only macOS menubar journal PoC. Hold `Option + Space` to record voice entries; transcription, LLM cleanup/tagging, and persistence stay on-device. The app runs as a menubar-only agent (`LSUIElement`) with no Dock icon. SwiftData journal storage is in place (Task 2); Ollama JSON analysis client is in place (Task 3); AVFoundation audio recorder with amplitude is in place (Task 4); transcription router (Whisper → Speech fallback) is in place (Task 5); the global hotkey and recording/processing/complete overlay are wired (Task 6); journal pipeline wiring remains deferred to Task 7.
 
 ## Stack
 
@@ -25,8 +25,10 @@ src/
     llm/       # OllamaPrompt, OllamaClient
     audio/     # AudioRecorder (AVAudioEngine capture + amplitude)
     transcription/  # TranscriptionRouter, Speech + Whisper services
+    hotkey/    # Carbon Option+Space press/release monitor
   views/
     menubar/   # MenuBarView popover root
+    overlay/   # Nonactivating panel, phase controller, waveform UI
   resources/   # Assets.xcassets and other bundled resources
 tests/
   unit/        # XCTest unit tests
@@ -65,6 +67,11 @@ SwiftData `@Model` `JournalEntry` with on-disk store at `~/Library/Application S
 - `src/services/transcription/SpeechTranscriptionService.swift` — SFSpeech URL recognition
 - `src/services/transcription/WhisperTranscriptionService.swift` — whisper.cpp subprocess via env vars
 - `tests/unit/TranscriptionRouterTests.swift` — router fallback with fake services
+- `src/app/AppEnvironment.swift` — owns recorder, Carbon hotkey, and overlay lifecycle
+- `src/services/hotkey/HotkeyMonitor.swift` — global Option+Space pressed/released events
+- `src/views/overlay/OverlayView.swift` — phase controller and recording/processing/complete UI
+- `src/views/overlay/FloatingOverlayPanel.swift` — bottom-center nonactivating panel
+- `tests/unit/OverlayControllerTests.swift` — injectable-scheduler complete-phase dismissal
 
 ## Decisions
 
@@ -72,6 +79,8 @@ SwiftData `@Model` `JournalEntry` with on-disk store at `~/Library/Application S
 - **Deployment target:** macOS 14.0 minimum (aligned with PoC plan).
 - **Template stripped:** Xcode `Item` / `ContentView` / `ModelContainer` removed; SwiftData reintroduced with `JournalEntry` + `JournalStore` (Task 2). App container wiring in Task 7/8.
 - **Offline-first:** transcription, LLM, and storage remain local-only.
+- **Global hotkey:** Carbon `RegisterEventHotKey` provides real press/release callbacks without a package dependency.
+- **Task 6 processing stub:** release stops recording, briefly shows processing, then complete; Task 7 replaces this delay with the journal pipeline.
 
 ## Open questions
 
