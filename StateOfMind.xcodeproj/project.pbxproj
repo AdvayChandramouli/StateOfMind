@@ -22,6 +22,11 @@
 		A10000230010EEE200F7E839 /* OllamaClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000220010EEE200F7E839 /* OllamaClientTests.swift */; };
 		A10000250010EEE200F7E839 /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000240010EEE200F7E839 /* AudioRecorder.swift */; };
 		A10000270010EEE200F7E839 /* AudioRecorderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000260010EEE200F7E839 /* AudioRecorderTests.swift */; };
+		A10000290010EEE200F7E839 /* TranscriptionServing.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000280010EEE200F7E839 /* TranscriptionServing.swift */; };
+		A100002B0010EEE200F7E839 /* SpeechTranscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100002A0010EEE200F7E839 /* SpeechTranscriptionService.swift */; };
+		A100002D0010EEE200F7E839 /* WhisperTranscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100002C0010EEE200F7E839 /* WhisperTranscriptionService.swift */; };
+		A100002F0010EEE200F7E839 /* TranscriptionRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100002E0010EEE200F7E839 /* TranscriptionRouter.swift */; };
+		A10000310010EEE200F7E839 /* TranscriptionRouterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000300010EEE200F7E839 /* TranscriptionRouterTests.swift */; };
 		A10000130010EEE200F7E839 /* JournalEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000120010EEE200F7E839 /* JournalEntry.swift */; };
 		A10000150010EEE200F7E839 /* ModelContainerFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000140010EEE200F7E839 /* ModelContainerFactory.swift */; };
 		A10000170010EEE200F7E839 /* JournalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000160010EEE200F7E839 /* JournalStore.swift */; };
@@ -63,6 +68,11 @@
 		A10000220010EEE200F7E839 /* OllamaClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OllamaClientTests.swift; path = tests/unit/OllamaClientTests.swift; sourceTree = "<group>"; };
 		A10000240010EEE200F7E839 /* AudioRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AudioRecorder.swift; path = src/services/audio/AudioRecorder.swift; sourceTree = "<group>"; };
 		A10000260010EEE200F7E839 /* AudioRecorderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AudioRecorderTests.swift; path = tests/unit/AudioRecorderTests.swift; sourceTree = "<group>"; };
+		A10000280010EEE200F7E839 /* TranscriptionServing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TranscriptionServing.swift; path = src/services/transcription/TranscriptionServing.swift; sourceTree = "<group>"; };
+		A100002A0010EEE200F7E839 /* SpeechTranscriptionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SpeechTranscriptionService.swift; path = src/services/transcription/SpeechTranscriptionService.swift; sourceTree = "<group>"; };
+		A100002C0010EEE200F7E839 /* WhisperTranscriptionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WhisperTranscriptionService.swift; path = src/services/transcription/WhisperTranscriptionService.swift; sourceTree = "<group>"; };
+		A100002E0010EEE200F7E839 /* TranscriptionRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TranscriptionRouter.swift; path = src/services/transcription/TranscriptionRouter.swift; sourceTree = "<group>"; };
+		A10000300010EEE200F7E839 /* TranscriptionRouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TranscriptionRouterTests.swift; path = tests/unit/TranscriptionRouterTests.swift; sourceTree = "<group>"; };
 		D086D2A23010EEE200F7E839 /* StateOfMind.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StateOfMind.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D086D2B13010EEE300F7E839 /* StateOfMindTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StateOfMindTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D086D2BB3010EEE300F7E839 /* StateOfMindUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StateOfMindUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -137,8 +147,20 @@
 				A200000A0010EEE200F7E839 /* storage */,
 				A200000B0010EEE200F7E839 /* llm */,
 				A200000C0010EEE200F7E839 /* audio */,
+				A200000D0010EEE200F7E839 /* transcription */,
 			);
 			name = services;
+			sourceTree = "<group>";
+		};
+		A200000D0010EEE200F7E839 /* transcription */ = {
+			isa = PBXGroup;
+			children = (
+				A10000280010EEE200F7E839 /* TranscriptionServing.swift */,
+				A100002A0010EEE200F7E839 /* SpeechTranscriptionService.swift */,
+				A100002C0010EEE200F7E839 /* WhisperTranscriptionService.swift */,
+				A100002E0010EEE200F7E839 /* TranscriptionRouter.swift */,
+			);
+			name = transcription;
 			sourceTree = "<group>";
 		};
 		A200000C0010EEE200F7E839 /* audio */ = {
@@ -209,6 +231,7 @@
 				A10000200010EEE200F7E839 /* OllamaAnalysisDecodingTests.swift */,
 				A10000220010EEE200F7E839 /* OllamaClientTests.swift */,
 				A10000260010EEE200F7E839 /* AudioRecorderTests.swift */,
+				A10000300010EEE200F7E839 /* TranscriptionRouterTests.swift */,
 			);
 			name = unit;
 			sourceTree = "<group>";
@@ -377,6 +400,10 @@
 				A100001D0010EEE200F7E839 /* OllamaPrompt.swift in Sources */,
 				A100001F0010EEE200F7E839 /* OllamaClient.swift in Sources */,
 				A10000250010EEE200F7E839 /* AudioRecorder.swift in Sources */,
+				A10000290010EEE200F7E839 /* TranscriptionServing.swift in Sources */,
+				A100002B0010EEE200F7E839 /* SpeechTranscriptionService.swift in Sources */,
+				A100002D0010EEE200F7E839 /* WhisperTranscriptionService.swift in Sources */,
+				A100002F0010EEE200F7E839 /* TranscriptionRouter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -390,6 +417,7 @@
 				A10000210010EEE200F7E839 /* OllamaAnalysisDecodingTests.swift in Sources */,
 				A10000230010EEE200F7E839 /* OllamaClientTests.swift in Sources */,
 				A10000270010EEE200F7E839 /* AudioRecorderTests.swift in Sources */,
+				A10000310010EEE200F7E839 /* TranscriptionRouterTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -551,6 +579,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "StateOfMind records journal entries on your Mac only.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "StateOfMind transcribes your voice journal entries on your Mac only.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -585,6 +614,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "StateOfMind records journal entries on your Mac only.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "StateOfMind transcribes your voice journal entries on your Mac only.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
