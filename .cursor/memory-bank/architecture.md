@@ -4,7 +4,7 @@ Primary source of truth for agents working on this repo. Fill sections as the ap
 
 ## Overview
 
-StateOfMind is a local-only macOS menubar journal PoC. Hold `Option + Space` to record voice entries; transcription, LLM cleanup/tagging, and persistence stay on-device. The app runs as a menubar-only agent (`LSUIElement`) with no Dock icon. SwiftData journal storage, Ollama JSON analysis, AVFoundation recording, Whisper → Speech transcription fallback, the global hotkey/overlay, and the end-to-end journal pipeline are wired.
+StateOfMind is a local-only macOS menubar journal PoC. Hold `Option + Space` to record voice entries; transcription, LLM cleanup/tagging, and persistence stay on-device. The app runs as a menubar-only agent (`LSUIElement`) with no Dock icon. SwiftData journal storage, Ollama JSON analysis, AVFoundation recording, Whisper → Speech transcription fallback, the global hotkey/overlay, end-to-end journal pipeline, and dashboard are wired.
 
 ## Stack
 
@@ -39,7 +39,8 @@ StateOfMind.xcodeproj
 
 ## Features
 
-<!-- Home, Check-In, Routines, History, Settings — purpose and status. -->
+- **Menubar dashboard:** today's entries newest-first, day streak, daily word count, tag pills, and an exact-copy 988 support banner when a high-risk entry exists in the last 24 hours.
+- **Voice journal capture:** hold `Option + Space`; recording, processing, and completion appear in a bottom-center overlay.
 
 ## Data
 
@@ -51,8 +52,11 @@ SwiftData `@Model` `JournalEntry` with on-disk store at `~/Library/Application S
 
 ## Key files
 
-- `src/app/StateOfMindApp.swift` — `@main`; `MenuBarExtra` scene (no `ModelContainer` yet)
-- `src/views/menubar/MenuBarView.swift` — popover placeholder UI
+- `src/app/StateOfMindApp.swift` — `@main`; injects the shared environment dashboard view model into `MenuBarExtra`
+- `src/views/menubar/MenuBarView.swift` — dashboard popover with stats, feed, crisis banner, and reload-on-appear
+- `src/views/menubar/MenubarViewModel.swift` — derives dashboard state from `JournalStore`
+- `src/views/menubar/EntryRowView.swift` — timestamp, cleaned transcript, and tag pills
+- `src/views/menubar/CrisisBannerView.swift` — 988 support message
 - `src/models/JournalEntry.swift` — SwiftData journal entry model
 - `src/services/storage/JournalStore.swift` — insert + query API
 - `src/services/storage/ModelContainerFactory.swift` — shared / in-memory containers
@@ -86,6 +90,7 @@ SwiftData `@Model` `JournalEntry` with on-disk store at `~/Library/Application S
 - **Release pipeline:** hotkey release stops recording and runs transcription → Ollama analysis → SwiftData persistence; success shows complete for 1.5 seconds, while failures are logged and hide the overlay.
 - **Local Ollama access:** the sandbox allows outgoing network connections for the localhost Ollama client.
 - **Stable overlay host:** `FloatingOverlayPanel` owns one `NSHostingView`; observable overlay view state updates phase and amplitude without rebuilding AppKit/SwiftUI hosting on meter ticks.
+- **Shared dashboard data:** `AppEnvironment` creates one `JournalStore` for both `JournalPipeline` and `MenubarViewModel`; the dashboard reloads on popover appearance and after successful persistence.
 
 ## Open questions
 

@@ -12,7 +12,7 @@ struct StateOfMindApp: App {
 
     var body: some Scene {
         MenuBarExtra("StateOfMind", systemImage: "brain.head.profile") {
-            MenuBarView()
+            MenuBarView(viewModel: environment.menubarViewModel)
         }
         .menuBarExtraStyle(.window)
     }

@@ -23,17 +23,19 @@ final class OverlayControllerTests: XCTestCase {
             ensureMicrophonePermission: { try await startGate.wait() }
         )
         let controller = OverlayController(schedule: { _, _ in })
+        let store = JournalStore(container: try ModelContainerFactory.makeInMemory())
         let pipeline = JournalPipeline(
             transcription: TranscriptionRouter(),
             ollama: OllamaClient(),
-            store: JournalStore(container: try ModelContainerFactory.makeInMemory())
+            store: store
         )
         let environment = AppEnvironment(
             recorder: recorder,
             hotkeyMonitor: HotkeyMonitor(),
             overlayController: controller,
             overlayPanel: FloatingOverlayPanel(),
-            pipeline: pipeline
+            pipeline: pipeline,
+            menubarViewModel: MenubarViewModel(store: store)
         )
 
         environment.handlePress()

@@ -6,6 +6,7 @@ import SwiftData
 final class AppEnvironment: ObservableObject {
     let recorder: AudioRecorder
     let overlayController: OverlayController
+    let menubarViewModel: MenubarViewModel
 
     private let hotkeyMonitor: HotkeyMonitor
     private let overlayPanel: FloatingOverlayPanel
@@ -27,6 +28,7 @@ final class AppEnvironment: ObservableObject {
             container = fallback
         }
 
+        let store = JournalStore(container: container)
         self.init(
             recorder: AudioRecorder(),
             hotkeyMonitor: HotkeyMonitor(),
@@ -35,8 +37,9 @@ final class AppEnvironment: ObservableObject {
             pipeline: JournalPipeline(
                 transcription: TranscriptionRouter(),
                 ollama: OllamaClient(),
-                store: JournalStore(container: container)
-            )
+                store: store
+            ),
+            menubarViewModel: MenubarViewModel(store: store)
         )
     }
 
@@ -45,13 +48,15 @@ final class AppEnvironment: ObservableObject {
         hotkeyMonitor: HotkeyMonitor,
         overlayController: OverlayController,
         overlayPanel: FloatingOverlayPanel,
-        pipeline: JournalPipeline
+        pipeline: JournalPipeline,
+        menubarViewModel: MenubarViewModel
     ) {
         self.recorder = recorder
         self.hotkeyMonitor = hotkeyMonitor
         self.overlayController = overlayController
         self.overlayPanel = overlayPanel
         self.pipeline = pipeline
+        self.menubarViewModel = menubarViewModel
 
         hotkeyMonitor.onPress = { [weak self] in
             self?.handlePress()
@@ -124,6 +129,11 @@ final class AppEnvironment: ObservableObject {
                     audioURL: recording.url,
                     durationSeconds: recording.durationSeconds
                 )
+                do {
+                    try menubarViewModel.reload()
+                } catch {
+                    NSLog("Unable to reload menubar dashboard: %@", String(describing: error))
+                }
                 guard !Task.isCancelled, interactionID == currentInteractionID else { return }
                 self.recordingTask = nil
                 releaseInProgress = false
