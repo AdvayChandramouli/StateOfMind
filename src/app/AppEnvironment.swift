@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import SwiftData
 
 @MainActor
 final class AppEnvironment: ObservableObject {
@@ -8,17 +9,34 @@ final class AppEnvironment: ObservableObject {
 
     private let hotkeyMonitor: HotkeyMonitor
     private let overlayPanel: FloatingOverlayPanel
+    private let pipeline: JournalPipeline
     private var cancellables = Set<AnyCancellable>()
     private var recordingTask: Task<Bool, Never>?
     private var releaseInProgress = false
     private var interactionID = UUID()
 
     convenience init() {
+        let container: ModelContainer
+        do {
+            container = try ModelContainerFactory.makeShared()
+        } catch {
+            NSLog("Persistent journal store unavailable; using in-memory store: %@", String(describing: error))
+            guard let fallback = try? ModelContainerFactory.makeInMemory() else {
+                preconditionFailure("Unable to create a journal store")
+            }
+            container = fallback
+        }
+
         self.init(
             recorder: AudioRecorder(),
             hotkeyMonitor: HotkeyMonitor(),
             overlayController: OverlayController(),
-            overlayPanel: FloatingOverlayPanel()
+            overlayPanel: FloatingOverlayPanel(),
+            pipeline: JournalPipeline(
+                transcription: TranscriptionRouter(),
+                ollama: OllamaClient(),
+                store: JournalStore(container: container)
+            )
         )
     }
 
@@ -26,12 +44,14 @@ final class AppEnvironment: ObservableObject {
         recorder: AudioRecorder,
         hotkeyMonitor: HotkeyMonitor,
         overlayController: OverlayController,
-        overlayPanel: FloatingOverlayPanel
+        overlayPanel: FloatingOverlayPanel,
+        pipeline: JournalPipeline
     ) {
         self.recorder = recorder
         self.hotkeyMonitor = hotkeyMonitor
         self.overlayController = overlayController
         self.overlayPanel = overlayPanel
+        self.pipeline = pipeline
 
         hotkeyMonitor.onPress = { [weak self] in
             self?.handlePress()
@@ -99,13 +119,17 @@ final class AppEnvironment: ObservableObject {
             }
 
             do {
-                _ = try recorder.stop()
-                try await Task.sleep(nanoseconds: 450_000_000)
+                let recording = try recorder.stop()
+                _ = try await pipeline.process(
+                    audioURL: recording.url,
+                    durationSeconds: recording.durationSeconds
+                )
                 guard !Task.isCancelled, interactionID == currentInteractionID else { return }
                 self.recordingTask = nil
                 releaseInProgress = false
                 overlayController.enterComplete()
             } catch {
+                NSLog("Journal pipeline failed: %@", String(describing: error))
                 self.recordingTask = nil
                 releaseInProgress = false
                 overlayController.hide()

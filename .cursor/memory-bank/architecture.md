@@ -4,7 +4,7 @@ Primary source of truth for agents working on this repo. Fill sections as the ap
 
 ## Overview
 
-StateOfMind is a local-only macOS menubar journal PoC. Hold `Option + Space` to record voice entries; transcription, LLM cleanup/tagging, and persistence stay on-device. The app runs as a menubar-only agent (`LSUIElement`) with no Dock icon. SwiftData journal storage is in place (Task 2); Ollama JSON analysis client is in place (Task 3); AVFoundation audio recorder with amplitude is in place (Task 4); transcription router (Whisper → Speech fallback) is in place (Task 5); the global hotkey and recording/processing/complete overlay are wired (Task 6); journal pipeline wiring remains deferred to Task 7.
+StateOfMind is a local-only macOS menubar journal PoC. Hold `Option + Space` to record voice entries; transcription, LLM cleanup/tagging, and persistence stay on-device. The app runs as a menubar-only agent (`LSUIElement`) with no Dock icon. SwiftData journal storage, Ollama JSON analysis, AVFoundation recording, Whisper → Speech transcription fallback, the global hotkey/overlay, and the end-to-end journal pipeline are wired.
 
 ## Stack
 
@@ -26,6 +26,7 @@ src/
     audio/     # AudioRecorder (AVAudioEngine capture + amplitude)
     transcription/  # TranscriptionRouter, Speech + Whisper services
     hotkey/    # Carbon Option+Space press/release monitor
+    pipeline/  # Transcribe → analyze → persist orchestration
   views/
     menubar/   # MenuBarView popover root
     overlay/   # Nonactivating panel, phase controller, waveform UI
@@ -72,6 +73,8 @@ SwiftData `@Model` `JournalEntry` with on-disk store at `~/Library/Application S
 - `src/views/overlay/OverlayView.swift` — phase controller and recording/processing/complete UI
 - `src/views/overlay/FloatingOverlayPanel.swift` — bottom-center nonactivating panel
 - `tests/unit/OverlayControllerTests.swift` — injectable-scheduler complete-phase dismissal
+- `src/services/pipeline/JournalPipeline.swift` — transcribes audio, analyzes text, and persists `JournalEntry`
+- `tests/unit/JournalPipelineTests.swift` — in-memory pipeline persistence test with fake services
 
 ## Decisions
 
@@ -80,7 +83,8 @@ SwiftData `@Model` `JournalEntry` with on-disk store at `~/Library/Application S
 - **Template stripped:** Xcode `Item` / `ContentView` / `ModelContainer` removed; SwiftData reintroduced with `JournalEntry` + `JournalStore` (Task 2). App container wiring in Task 7/8.
 - **Offline-first:** transcription, LLM, and storage remain local-only.
 - **Global hotkey:** Carbon `RegisterEventHotKey` provides real press/release callbacks without a package dependency.
-- **Task 6 processing stub:** release stops recording, briefly shows processing, then complete; Task 7 replaces this delay with the journal pipeline.
+- **Release pipeline:** hotkey release stops recording and runs transcription → Ollama analysis → SwiftData persistence; success shows complete for 1.5 seconds, while failures are logged and hide the overlay.
+- **Local Ollama access:** the sandbox allows outgoing network connections for the localhost Ollama client.
 - **Stable overlay host:** `FloatingOverlayPanel` owns one `NSHostingView`; observable overlay view state updates phase and amplitude without rebuilding AppKit/SwiftUI hosting on meter ticks.
 
 ## Open questions

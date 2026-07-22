@@ -16,18 +16,24 @@ final class OverlayControllerTests: XCTestCase {
         XCTAssertEqual(controller.phase, .hidden)
     }
 
-    func testFailedRecordingStartReleasedDuringStartResetsInteraction() async {
+    func testFailedRecordingStartReleasedDuringStartResetsInteraction() async throws {
         let startGate = RecordingStartGate()
         let recorder = AudioRecorder(
             controller: StubAudioRecorderController(),
             ensureMicrophonePermission: { try await startGate.wait() }
         )
         let controller = OverlayController(schedule: { _, _ in })
+        let pipeline = JournalPipeline(
+            transcription: TranscriptionRouter(),
+            ollama: OllamaClient(),
+            store: JournalStore(container: try ModelContainerFactory.makeInMemory())
+        )
         let environment = AppEnvironment(
             recorder: recorder,
             hotkeyMonitor: HotkeyMonitor(),
             overlayController: controller,
-            overlayPanel: FloatingOverlayPanel()
+            overlayPanel: FloatingOverlayPanel(),
+            pipeline: pipeline
         )
 
         environment.handlePress()

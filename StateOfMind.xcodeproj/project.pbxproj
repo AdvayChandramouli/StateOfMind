@@ -32,6 +32,8 @@
 		A10000370010EEE200F7E839 /* OverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000360010EEE200F7E839 /* OverlayView.swift */; };
 		A10000390010EEE200F7E839 /* FloatingOverlayPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000380010EEE200F7E839 /* FloatingOverlayPanel.swift */; };
 		A100003B0010EEE200F7E839 /* AppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100003A0010EEE200F7E839 /* AppEnvironment.swift */; };
+		A100003D0010EEE200F7E839 /* JournalPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100003C0010EEE200F7E839 /* JournalPipeline.swift */; };
+		A100003F0010EEE200F7E839 /* JournalPipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100003E0010EEE200F7E839 /* JournalPipelineTests.swift */; };
 		A10000130010EEE200F7E839 /* JournalEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000120010EEE200F7E839 /* JournalEntry.swift */; };
 		A10000150010EEE200F7E839 /* ModelContainerFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000140010EEE200F7E839 /* ModelContainerFactory.swift */; };
 		A10000170010EEE200F7E839 /* JournalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000160010EEE200F7E839 /* JournalStore.swift */; };
@@ -83,6 +85,8 @@
 		A10000360010EEE200F7E839 /* OverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OverlayView.swift; path = src/views/overlay/OverlayView.swift; sourceTree = "<group>"; };
 		A10000380010EEE200F7E839 /* FloatingOverlayPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FloatingOverlayPanel.swift; path = src/views/overlay/FloatingOverlayPanel.swift; sourceTree = "<group>"; };
 		A100003A0010EEE200F7E839 /* AppEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppEnvironment.swift; path = src/app/AppEnvironment.swift; sourceTree = "<group>"; };
+		A100003C0010EEE200F7E839 /* JournalPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = JournalPipeline.swift; path = src/services/pipeline/JournalPipeline.swift; sourceTree = "<group>"; };
+		A100003E0010EEE200F7E839 /* JournalPipelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = JournalPipelineTests.swift; path = tests/unit/JournalPipelineTests.swift; sourceTree = "<group>"; };
 		D086D2A23010EEE200F7E839 /* StateOfMind.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StateOfMind.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D086D2B13010EEE300F7E839 /* StateOfMindTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StateOfMindTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D086D2BB3010EEE300F7E839 /* StateOfMindUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StateOfMindUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -160,6 +164,7 @@
 				A200000C0010EEE200F7E839 /* audio */,
 				A200000D0010EEE200F7E839 /* transcription */,
 				A200000E0010EEE200F7E839 /* hotkey */,
+				A20000100010EEE200F7E839 /* pipeline */,
 			);
 			name = services;
 			sourceTree = "<group>";
@@ -189,6 +194,14 @@
 				A10000340010EEE200F7E839 /* HotkeyMonitor.swift */,
 			);
 			name = hotkey;
+			sourceTree = "<group>";
+		};
+		A20000100010EEE200F7E839 /* pipeline */ = {
+			isa = PBXGroup;
+			children = (
+				A100003C0010EEE200F7E839 /* JournalPipeline.swift */,
+			);
+			name = pipeline;
 			sourceTree = "<group>";
 		};
 		A200000B0010EEE200F7E839 /* llm */ = {
@@ -263,6 +276,7 @@
 				A10000260010EEE200F7E839 /* AudioRecorderTests.swift */,
 				A10000300010EEE200F7E839 /* TranscriptionRouterTests.swift */,
 				A10000320010EEE200F7E839 /* OverlayControllerTests.swift */,
+				A100003E0010EEE200F7E839 /* JournalPipelineTests.swift */,
 			);
 			name = unit;
 			sourceTree = "<group>";
@@ -439,6 +453,7 @@
 				A10000370010EEE200F7E839 /* OverlayView.swift in Sources */,
 				A10000390010EEE200F7E839 /* FloatingOverlayPanel.swift in Sources */,
 				A100003B0010EEE200F7E839 /* AppEnvironment.swift in Sources */,
+				A100003D0010EEE200F7E839 /* JournalPipeline.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -454,6 +469,7 @@
 				A10000270010EEE200F7E839 /* AudioRecorderTests.swift in Sources */,
 				A10000310010EEE200F7E839 /* TranscriptionRouterTests.swift in Sources */,
 				A10000330010EEE200F7E839 /* OverlayControllerTests.swift in Sources */,
+				A100003F0010EEE200F7E839 /* JournalPipelineTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -610,6 +626,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_AUDIO_INPUT = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -645,6 +662,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_AUDIO_INPUT = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
