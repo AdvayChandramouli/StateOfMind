@@ -4,13 +4,14 @@ Primary source of truth for agents working on this repo. Fill sections as the ap
 
 ## Overview
 
-StateOfMind is a local-only macOS menubar journal PoC. Hold `Option + Space` to record voice entries; transcription, LLM cleanup/tagging, and persistence stay on-device. The app runs as a menubar-only agent (`LSUIElement`) with no Dock icon. SwiftData journal storage is in place (Task 2); app wiring deferred to Task 7/8.
+StateOfMind is a local-only macOS menubar journal PoC. Hold `Option + Space` to record voice entries; transcription, LLM cleanup/tagging, and persistence stay on-device. The app runs as a menubar-only agent (`LSUIElement`) with no Dock icon. SwiftData journal storage is in place (Task 2); Ollama JSON analysis client is in place (Task 3); app wiring deferred to Task 7/8.
 
 ## Stack
 
 - SwiftUI (menubar `MenuBarExtra`, future overlay)
 - SwiftData (local persistence — `JournalEntry`, `JournalStore`)
-- AVFoundation, Speech / whisper.cpp, Ollama via localhost (later tasks)
+- AVFoundation, Speech / whisper.cpp (later tasks)
+- Ollama via localhost (`OllamaClient` → `http://localhost:11434/api/generate`, default model `llama3.2`)
 - macOS 14.0+ (Sonoma / Sequoia)
 
 ## Layout
@@ -18,9 +19,10 @@ StateOfMind is a local-only macOS menubar journal PoC. Hold `Option + Space` to 
 ```
 src/
   app/         # @main entry (StateOfMindApp)
-  models/      # SwiftData domain models (JournalEntry)
+  models/      # JournalEntry, OllamaAnalysis (LLM JSON contract)
   services/
     storage/   # ModelContainerFactory, JournalStore
+    llm/       # OllamaPrompt, OllamaClient
   views/
     menubar/   # MenuBarView popover root
   resources/   # Assets.xcassets and other bundled resources
@@ -50,7 +52,11 @@ SwiftData `@Model` `JournalEntry` with on-disk store at `~/Library/Application S
 - `src/services/storage/JournalStore.swift` — insert + query API
 - `src/services/storage/ModelContainerFactory.swift` — shared / in-memory containers
 - `tests/unit/AppShellSmokeTests.swift` — shell compile/presence check
-- `tests/unit/JournalStoreTests.swift` — store CRUD, streak, high-risk queries
+- `src/models/OllamaAnalysis.swift` — PRD JSON contract (`cleaned_text`, `sentiment_score`, etc.)
+- `src/services/llm/OllamaPrompt.swift` — PRD system prompt
+- `src/services/llm/OllamaClient.swift` — POST `/api/generate`, parse envelope + inner JSON
+- `tests/unit/OllamaAnalysisDecodingTests.swift` — contract decoding
+- `tests/unit/OllamaClientTests.swift` — URLProtocol-stubbed client tests
 
 ## Decisions
 
