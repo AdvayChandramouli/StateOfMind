@@ -4,7 +4,7 @@ Primary source of truth for agents working on this repo. Fill sections as the ap
 
 ## Overview
 
-StateOfMind is a local-only macOS menubar journal PoC. Hold `Option + Space` to record voice entries; transcription, LLM cleanup/tagging, and persistence stay on-device. The app runs as a menubar-only agent (`LSUIElement`) with no Dock icon. SwiftData journal storage is in place (Task 2); Ollama JSON analysis client is in place (Task 3); app wiring deferred to Task 7/8.
+StateOfMind is a local-only macOS menubar journal PoC. Hold `Option + Space` to record voice entries; transcription, LLM cleanup/tagging, and persistence stay on-device. The app runs as a menubar-only agent (`LSUIElement`) with no Dock icon. SwiftData journal storage is in place (Task 2); Ollama JSON analysis client is in place (Task 3); AVFoundation audio recorder with amplitude is in place (Task 4); app wiring deferred to Task 7/8.
 
 ## Stack
 
@@ -23,6 +23,7 @@ src/
   services/
     storage/   # ModelContainerFactory, JournalStore
     llm/       # OllamaPrompt, OllamaClient
+    audio/     # AudioRecorder (AVAudioEngine capture + amplitude)
   views/
     menubar/   # MenuBarView popover root
   resources/   # Assets.xcassets and other bundled resources
@@ -57,6 +58,8 @@ SwiftData `@Model` `JournalEntry` with on-disk store at `~/Library/Application S
 - `src/services/llm/OllamaClient.swift` — POST `/api/generate`, parse envelope + inner JSON
 - `tests/unit/OllamaAnalysisDecodingTests.swift` — contract decoding
 - `tests/unit/OllamaClientTests.swift` — URLProtocol-stubbed client tests
+- `src/services/audio/AudioRecorder.swift` — AVAudioEngine recorder, amplitude, temp CAF output
+- `tests/unit/AudioRecorderTests.swift` — state-machine tests with mock controller
 
 ## Decisions
 
