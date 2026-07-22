@@ -4,12 +4,12 @@ Primary source of truth for agents working on this repo. Fill sections as the ap
 
 ## Overview
 
-StateOfMind is a local-only macOS menubar journal PoC. Hold `Option + Space` to record voice entries; transcription, LLM cleanup/tagging, and persistence stay on-device. The app runs as a menubar-only agent (`LSUIElement`) with no Dock icon. SwiftData journal storage arrives in Task 2.
+StateOfMind is a local-only macOS menubar journal PoC. Hold `Option + Space` to record voice entries; transcription, LLM cleanup/tagging, and persistence stay on-device. The app runs as a menubar-only agent (`LSUIElement`) with no Dock icon. SwiftData journal storage is in place (Task 2); app wiring deferred to Task 7/8.
 
 ## Stack
 
 - SwiftUI (menubar `MenuBarExtra`, future overlay)
-- SwiftData (local persistence — Task 2+)
+- SwiftData (local persistence — `JournalEntry`, `JournalStore`)
 - AVFoundation, Speech / whisper.cpp, Ollama via localhost (later tasks)
 - macOS 14.0+ (Sonoma / Sequoia)
 
@@ -18,7 +18,9 @@ StateOfMind is a local-only macOS menubar journal PoC. Hold `Option + Space` to 
 ```
 src/
   app/         # @main entry (StateOfMindApp)
-  models/      # SwiftData / domain models (Task 2+)
+  models/      # SwiftData domain models (JournalEntry)
+  services/
+    storage/   # ModelContainerFactory, JournalStore
   views/
     menubar/   # MenuBarView popover root
   resources/   # Assets.xcassets and other bundled resources
@@ -34,7 +36,7 @@ StateOfMind.xcodeproj
 
 ## Data
 
-SwiftData `@Model` journal entries (Task 2). On-disk store target: `~/Library/Application Support/StateOfMind/stateofmind.store`.
+SwiftData `@Model` `JournalEntry` with on-disk store at `~/Library/Application Support/StateOfMind/stateofmind.store`. Access via `JournalStore` (in-memory container in unit tests).
 
 ## Sync
 
@@ -42,15 +44,19 @@ SwiftData `@Model` journal entries (Task 2). On-disk store target: `~/Library/Ap
 
 ## Key files
 
-- `src/app/StateOfMindApp.swift` — `@main`; `MenuBarExtra` scene
+- `src/app/StateOfMindApp.swift` — `@main`; `MenuBarExtra` scene (no `ModelContainer` yet)
 - `src/views/menubar/MenuBarView.swift` — popover placeholder UI
+- `src/models/JournalEntry.swift` — SwiftData journal entry model
+- `src/services/storage/JournalStore.swift` — insert + query API
+- `src/services/storage/ModelContainerFactory.swift` — shared / in-memory containers
 - `tests/unit/AppShellSmokeTests.swift` — shell compile/presence check
+- `tests/unit/JournalStoreTests.swift` — store CRUD, streak, high-risk queries
 
 ## Decisions
 
 - **Menubar-only UX:** `INFOPLIST_KEY_LSUIElement = YES`; primary UI is `MenuBarExtra` with `.window` style, not `WindowGroup`.
 - **Deployment target:** macOS 14.0 minimum (aligned with PoC plan).
-- **Template stripped:** Xcode `Item` / `ContentView` / `ModelContainer` removed; SwiftData reintroduced with proper journal model in Task 2.
+- **Template stripped:** Xcode `Item` / `ContentView` / `ModelContainer` removed; SwiftData reintroduced with `JournalEntry` + `JournalStore` (Task 2). App container wiring in Task 7/8.
 - **Offline-first:** transcription, LLM, and storage remain local-only.
 
 ## Open questions
