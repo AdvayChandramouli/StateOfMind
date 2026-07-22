@@ -2,7 +2,7 @@
 
 **Status:** DONE  
 **Date:** 2026-07-22  
-**Commit:** (see below) — `feat: add AVFoundation audio recorder with amplitude`
+**Commit:** `a8038d0` — feat: add AVFoundation audio recorder with amplitude
 
 ---
 
@@ -65,8 +65,8 @@ git commit -m "feat: add AVFoundation audio recorder with amplitude"
 - `AudioRecorderState` — `idle`, `recording`, `stopped`
 - `AudioRecorderError` — `notRecording`, `alreadyRecording`, `permissionDenied`, `setupFailed`
 - `AudioRecorderControlling` — injectable seam for tests (`beginRecording`, `endRecording`, `onAmplitude`)
-- `AudioRecorder` — `@Published state`, `@Published normalizedAmplitude`, `start()`, `stop() -> (url, durationSeconds)`
-- `AVAudioEngineRecorder` — input tap → CAF file + RMS amplitude; requests mic permission on first use
+- `AudioRecorder` — `@Published state`, `@Published normalizedAmplitude`, `start() async throws`, `stop() -> (url, durationSeconds)`
+- `AVAudioEngineRecorder` — input tap → CAF file + RMS amplitude; assumes mic permission granted before `beginRecording`
 
 ---
 
@@ -82,7 +82,39 @@ git commit -m "feat: add AVFoundation audio recorder with amplitude"
 - **No live mic integration test** — CI uses `MockAudioRecorderController`; manual mic smoke deferred until app wiring.
 - **Amplitude scaling** — RMS × 8 clamped to 0…1 is a heuristic; may need tuning against real speech levels for overlay waveform.
 - **Duration** — wall-clock from `Date()` at start/stop, not decoded from CAF frames; sufficient for PoC metadata.
-- **Blocking permission request** — `AVCaptureDevice.requestAccess` uses semaphore in `AVAudioEngineRecorder`; acceptable for first-use prompt but not ideal for Swift concurrency long-term.
+- **Blocking permission request** — ~~`AVCaptureDevice.requestAccess` uses semaphore in `AVAudioEngineRecorder`~~ fixed in review follow-up (see below).
+
+---
+
+## Review Fix: Main-actor mic permission deadlock
+
+**Date:** 2026-07-22  
+**Commit:** `fix: avoid main-actor deadlock on mic permission`
+
+### Problem
+
+`@MainActor AudioRecorder.start()` called `AVAudioEngineRecorder.ensureMicrophonePermission()`, which blocked with `DispatchSemaphore.wait()` while TCC showed the first mic prompt — deadlock risk on main actor.
+
+### Fix
+
+- `start()` is now `async throws`; awaits `AVCaptureDevice.requestAccess(for: .audio)` before recording.
+- Permission logic moved to `AudioRecorder`; semaphore removed from `AVAudioEngineRecorder`.
+- Injectable `ensureMicrophonePermission` closure (no-op in unit tests) keeps CI off TCC.
+
+### Test run (post-fix)
+
+```bash
+xcodebuild test -project StateOfMind.xcodeproj -scheme StateOfMind \
+  -only-testing:StateOfMindTests/AudioRecorderTests \
+  -only-testing:StateOfMindTests \
+  -destination 'platform=macOS'
+```
+
+**Result:** **TEST SUCCEEDED** — 8/8 AudioRecorder tests; 18/18 full `StateOfMindTests` green (~3s, no TCC wait).
+
+### Manual Step 4 smoke
+
+Live mic prompt + capture smoke **deferred to Task 6** (hotkey wiring) — no interactive TCC path in this environment; first real press will exercise `start() async` + TCC end-to-end.
 
 ---
 

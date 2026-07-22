@@ -29,17 +29,20 @@ final class AudioRecorder: ObservableObject {
     private let controller: AudioRecorderControlling
     private let fileManager: FileManager
     private let uuidGenerator: () -> UUID
+    private let ensureMicrophonePermission: () async throws -> Void
     private var outputURL: URL?
     private var recordingStartTime: Date?
 
     init(
         controller: AudioRecorderControlling = AVAudioEngineRecorder(),
         fileManager: FileManager = .default,
-        uuidGenerator: @escaping () -> UUID = UUID.init
+        uuidGenerator: @escaping () -> UUID = UUID.init,
+        ensureMicrophonePermission: (() async throws -> Void)? = nil
     ) {
         self.controller = controller
         self.fileManager = fileManager
         self.uuidGenerator = uuidGenerator
+        self.ensureMicrophonePermission = ensureMicrophonePermission ?? { try await Self.ensureMicrophonePermission() }
         controller.onAmplitude = { [weak self] amplitude in
             Task { @MainActor in
                 self?.normalizedAmplitude = min(1, max(0, amplitude))
@@ -47,10 +50,12 @@ final class AudioRecorder: ObservableObject {
         }
     }
 
-    func start() throws {
+    func start() async throws {
         guard state != .recording else {
             throw AudioRecorderError.alreadyRecording
         }
+
+        try await ensureMicrophonePermission()
 
         let url = makeOutputURL()
         try controller.beginRecording(to: url)
@@ -80,6 +85,22 @@ final class AudioRecorder: ObservableObject {
             .appendingPathComponent("stateofmind-\(uuidGenerator().uuidString).caf")
     }
 
+    private static func ensureMicrophonePermission() async throws {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized:
+            return
+        case .notDetermined:
+            let granted = await AVCaptureDevice.requestAccess(for: .audio)
+            guard granted else {
+                throw AudioRecorderError.permissionDenied
+            }
+        case .denied, .restricted:
+            throw AudioRecorderError.permissionDenied
+        @unknown default:
+            throw AudioRecorderError.permissionDenied
+        }
+    }
+
 }
 
 final class AVAudioEngineRecorder: AudioRecorderControlling {
@@ -89,8 +110,6 @@ final class AVAudioEngineRecorder: AudioRecorderControlling {
     private var audioFile: AVAudioFile?
 
     func beginRecording(to url: URL) throws {
-        try Self.ensureMicrophonePermission()
-
         let inputNode = engine.inputNode
         let format = inputNode.outputFormat(forBus: 0)
 
@@ -117,28 +136,6 @@ final class AVAudioEngineRecorder: AudioRecorderControlling {
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         audioFile = nil
-    }
-
-    static func ensureMicrophonePermission() throws {
-        switch AVCaptureDevice.authorizationStatus(for: .audio) {
-        case .authorized:
-            return
-        case .notDetermined:
-            var granted = false
-            let semaphore = DispatchSemaphore(value: 0)
-            AVCaptureDevice.requestAccess(for: .audio) { allowed in
-                granted = allowed
-                semaphore.signal()
-            }
-            semaphore.wait()
-            guard granted else {
-                throw AudioRecorderError.permissionDenied
-            }
-        case .denied, .restricted:
-            throw AudioRecorderError.permissionDenied
-        @unknown default:
-            throw AudioRecorderError.permissionDenied
-        }
     }
 
     static func normalizedAmplitude(from buffer: AVAudioPCMBuffer) -> Double {

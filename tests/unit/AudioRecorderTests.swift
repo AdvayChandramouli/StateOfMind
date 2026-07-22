@@ -3,23 +3,27 @@ import XCTest
 
 @MainActor
 final class AudioRecorderTests: XCTestCase {
+    private func makeRecorder(controller: MockAudioRecorderController) -> AudioRecorder {
+        AudioRecorder(controller: controller, ensureMicrophonePermission: {})
+    }
+
     func testInitialStateIsIdle() {
-        let recorder = AudioRecorder(controller: MockAudioRecorderController())
+        let recorder = makeRecorder(controller: MockAudioRecorderController())
         XCTAssertEqual(recorder.state, .idle)
         XCTAssertEqual(recorder.normalizedAmplitude, 0)
     }
 
     func testStopWithoutStartThrows() {
-        let recorder = AudioRecorder(controller: MockAudioRecorderController())
+        let recorder = makeRecorder(controller: MockAudioRecorderController())
         XCTAssertThrowsError(try recorder.stop()) { error in
             XCTAssertEqual(error as? AudioRecorderError, .notRecording)
         }
     }
 
-    func testStopAfterStopThrows() throws {
+    func testStopAfterStopThrows() async throws {
         let mock = MockAudioRecorderController()
-        let recorder = AudioRecorder(controller: mock)
-        _ = try recorder.start()
+        let recorder = makeRecorder(controller: mock)
+        try await recorder.start()
         _ = try recorder.stop()
         XCTAssertEqual(recorder.state, .stopped)
         XCTAssertThrowsError(try recorder.stop()) { error in
@@ -27,27 +31,30 @@ final class AudioRecorderTests: XCTestCase {
         }
     }
 
-    func testStartTransitionsToRecording() throws {
+    func testStartTransitionsToRecording() async throws {
         let mock = MockAudioRecorderController()
-        let recorder = AudioRecorder(controller: mock)
-        try recorder.start()
+        let recorder = makeRecorder(controller: mock)
+        try await recorder.start()
         XCTAssertEqual(recorder.state, .recording)
         XCTAssertTrue(mock.beginRecordingCalled)
         XCTAssertNotNil(mock.lastOutputURL)
     }
 
-    func testDoubleStartThrows() throws {
-        let recorder = AudioRecorder(controller: MockAudioRecorderController())
-        try recorder.start()
-        XCTAssertThrowsError(try recorder.start()) { error in
-            XCTAssertEqual(error as? AudioRecorderError, .alreadyRecording)
+    func testDoubleStartThrows() async throws {
+        let recorder = makeRecorder(controller: MockAudioRecorderController())
+        try await recorder.start()
+        do {
+            try await recorder.start()
+            XCTFail("Expected alreadyRecording")
+        } catch let error as AudioRecorderError {
+            XCTAssertEqual(error, .alreadyRecording)
         }
     }
 
-    func testStopReturnsTempCAFURLAndDuration() throws {
+    func testStopReturnsTempCAFURLAndDuration() async throws {
         let mock = MockAudioRecorderController()
-        let recorder = AudioRecorder(controller: mock)
-        try recorder.start()
+        let recorder = makeRecorder(controller: mock)
+        try await recorder.start()
         let result = try recorder.stop()
         XCTAssertEqual(recorder.state, .stopped)
         XCTAssertEqual(recorder.normalizedAmplitude, 0)
@@ -57,12 +64,12 @@ final class AudioRecorderTests: XCTestCase {
         XCTAssertTrue(mock.endRecordingCalled)
     }
 
-    func testStartAfterStopResetsForNewRecording() throws {
+    func testStartAfterStopResetsForNewRecording() async throws {
         let mock = MockAudioRecorderController()
-        let recorder = AudioRecorder(controller: mock)
-        _ = try recorder.start()
+        let recorder = makeRecorder(controller: mock)
+        try await recorder.start()
         let firstURL = try recorder.stop().url
-        try recorder.start()
+        try await recorder.start()
         let secondURL = try recorder.stop().url
         XCTAssertNotEqual(firstURL, secondURL)
         XCTAssertEqual(mock.beginRecordingCallCount, 2)
@@ -70,8 +77,8 @@ final class AudioRecorderTests: XCTestCase {
 
     func testAmplitudeUpdatesFromController() async throws {
         let mock = MockAudioRecorderController()
-        let recorder = AudioRecorder(controller: mock)
-        try recorder.start()
+        let recorder = makeRecorder(controller: mock)
+        try await recorder.start()
         mock.simulateAmplitude(0.42)
         await Task.yield()
         XCTAssertEqual(recorder.normalizedAmplitude, 0.42, accuracy: 0.001)
