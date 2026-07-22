@@ -7,13 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A10000010010EEE200F7E839 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000010EEE200F7E839 /* ContentView.swift */; };
-		A10000030010EEE200F7E839 /* Item.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000020010EEE200F7E839 /* Item.swift */; };
 		A10000050010EEE200F7E839 /* StateOfMindApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000040010EEE200F7E839 /* StateOfMindApp.swift */; };
 		A10000070010EEE200F7E839 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000060010EEE200F7E839 /* Assets.xcassets */; };
 		A10000090010EEE200F7E839 /* StateOfMindTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000080010EEE200F7E839 /* StateOfMindTests.swift */; };
 		A100000B0010EEE200F7E839 /* StateOfMindUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000A0010EEE200F7E839 /* StateOfMindUITests.swift */; };
 		A100000D0010EEE200F7E839 /* StateOfMindUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000C0010EEE200F7E839 /* StateOfMindUITestsLaunchTests.swift */; };
+		A100000F0010EEE200F7E839 /* AppShellSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000E0010EEE200F7E839 /* AppShellSmokeTests.swift */; };
+		A10000110010EEE200F7E839 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000100010EEE200F7E839 /* MenuBarView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -34,13 +34,13 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A10000000010EEE200F7E839 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ContentView.swift; path = src/views/ContentView.swift; sourceTree = "<group>"; };
-		A10000020010EEE200F7E839 /* Item.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Item.swift; path = src/models/Item.swift; sourceTree = "<group>"; };
 		A10000040010EEE200F7E839 /* StateOfMindApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StateOfMindApp.swift; path = src/app/StateOfMindApp.swift; sourceTree = "<group>"; };
 		A10000060010EEE200F7E839 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = src/resources/Assets.xcassets; sourceTree = "<group>"; };
 		A10000080010EEE200F7E839 /* StateOfMindTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StateOfMindTests.swift; path = tests/unit/StateOfMindTests.swift; sourceTree = "<group>"; };
 		A100000A0010EEE200F7E839 /* StateOfMindUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StateOfMindUITests.swift; path = tests/ui/StateOfMindUITests.swift; sourceTree = "<group>"; };
 		A100000C0010EEE200F7E839 /* StateOfMindUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StateOfMindUITestsLaunchTests.swift; path = tests/ui/StateOfMindUITestsLaunchTests.swift; sourceTree = "<group>"; };
+		A100000E0010EEE200F7E839 /* AppShellSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppShellSmokeTests.swift; path = tests/unit/AppShellSmokeTests.swift; sourceTree = "<group>"; };
+		A10000100010EEE200F7E839 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MenuBarView.swift; path = src/views/menubar/MenuBarView.swift; sourceTree = "<group>"; };
 		D086D2A23010EEE200F7E839 /* StateOfMind.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StateOfMind.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D086D2B13010EEE300F7E839 /* StateOfMindTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StateOfMindTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D086D2BB3010EEE300F7E839 /* StateOfMindUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StateOfMindUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -102,7 +102,6 @@
 		A20000020010EEE200F7E839 /* models */ = {
 			isa = PBXGroup;
 			children = (
-				A10000020010EEE200F7E839 /* Item.swift */,
 			);
 			name = models;
 			sourceTree = "<group>";
@@ -110,9 +109,17 @@
 		A20000030010EEE200F7E839 /* views */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000010EEE200F7E839 /* ContentView.swift */,
+				A20000080010EEE200F7E839 /* menubar */,
 			);
 			name = views;
+			sourceTree = "<group>";
+		};
+		A20000080010EEE200F7E839 /* menubar */ = {
+			isa = PBXGroup;
+			children = (
+				A10000100010EEE200F7E839 /* MenuBarView.swift */,
+			);
+			name = menubar;
 			sourceTree = "<group>";
 		};
 		A20000040010EEE200F7E839 /* resources */ = {
@@ -136,6 +143,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000080010EEE200F7E839 /* StateOfMindTests.swift */,
+				A100000E0010EEE200F7E839 /* AppShellSmokeTests.swift */,
 			);
 			name = unit;
 			sourceTree = "<group>";
@@ -296,8 +304,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000050010EEE200F7E839 /* StateOfMindApp.swift in Sources */,
-				A10000010010EEE200F7E839 /* ContentView.swift in Sources */,
-				A10000030010EEE200F7E839 /* Item.swift in Sources */,
+				A10000110010EEE200F7E839 /* MenuBarView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -306,6 +313,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000090010EEE200F7E839 /* StateOfMindTests.swift in Sources */,
+				A100000F0010EEE200F7E839 /* AppShellSmokeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -387,7 +395,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 26.5;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -444,7 +452,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 26.5;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = macosx;
@@ -464,11 +472,13 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = advaychandramouli.StateOfMind;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -494,11 +504,13 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = advaychandramouli.StateOfMind;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -519,7 +531,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 26.5;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = advaychandramouli.StateOfMindTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -539,7 +551,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 26.5;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = advaychandramouli.StateOfMindTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";

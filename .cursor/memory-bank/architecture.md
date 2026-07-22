@@ -1,0 +1,58 @@
+# Architecture
+
+Primary source of truth for agents working on this repo. Fill sections as the app takes shape; prefer updating this over re-scanning the whole tree.
+
+## Overview
+
+StateOfMind is a local-only macOS menubar journal PoC. Hold `Option + Space` to record voice entries; transcription, LLM cleanup/tagging, and persistence stay on-device. The app runs as a menubar-only agent (`LSUIElement`) with no Dock icon. SwiftData journal storage arrives in Task 2.
+
+## Stack
+
+- SwiftUI (menubar `MenuBarExtra`, future overlay)
+- SwiftData (local persistence — Task 2+)
+- AVFoundation, Speech / whisper.cpp, Ollama via localhost (later tasks)
+- macOS 14.0+ (Sonoma / Sequoia)
+
+## Layout
+
+```
+src/
+  app/         # @main entry (StateOfMindApp)
+  models/      # SwiftData / domain models (Task 2+)
+  views/
+    menubar/   # MenuBarView popover root
+  resources/   # Assets.xcassets and other bundled resources
+tests/
+  unit/        # XCTest unit tests
+  ui/          # XCUITest UI tests
+StateOfMind.xcodeproj
+```
+
+## Features
+
+<!-- Home, Check-In, Routines, History, Settings — purpose and status. -->
+
+## Data
+
+SwiftData `@Model` journal entries (Task 2). On-disk store target: `~/Library/Application Support/StateOfMind/stateofmind.store`.
+
+## Sync
+
+100% on-device — no cloud auth or sync in PoC scope.
+
+## Key files
+
+- `src/app/StateOfMindApp.swift` — `@main`; `MenuBarExtra` scene
+- `src/views/menubar/MenuBarView.swift` — popover placeholder UI
+- `tests/unit/AppShellSmokeTests.swift` — shell compile/presence check
+
+## Decisions
+
+- **Menubar-only UX:** `INFOPLIST_KEY_LSUIElement = YES`; primary UI is `MenuBarExtra` with `.window` style, not `WindowGroup`.
+- **Deployment target:** macOS 14.0 minimum (aligned with PoC plan).
+- **Template stripped:** Xcode `Item` / `ContentView` / `ModelContainer` removed; SwiftData reintroduced with proper journal model in Task 2.
+- **Offline-first:** transcription, LLM, and storage remain local-only.
+
+## Open questions
+
+<!-- Unresolved design or product questions. -->
