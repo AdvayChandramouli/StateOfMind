@@ -81,6 +81,7 @@ SwiftData `@Model` `JournalEntry` with on-disk store at `~/Library/Application S
 - **Offline-first:** transcription, LLM, and storage remain local-only.
 - **Global hotkey:** Carbon `RegisterEventHotKey` provides real press/release callbacks without a package dependency.
 - **Task 6 processing stub:** release stops recording, briefly shows processing, then complete; Task 7 replaces this delay with the journal pipeline.
+- **Stable overlay host:** `FloatingOverlayPanel` owns one `NSHostingView`; observable overlay view state updates phase and amplitude without rebuilding AppKit/SwiftUI hosting on meter ticks.
 
 ## Open questions
 

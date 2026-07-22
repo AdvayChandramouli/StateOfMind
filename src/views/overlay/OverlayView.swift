@@ -56,19 +56,29 @@ final class OverlayController: ObservableObject {
     }
 }
 
+@MainActor
+final class OverlayViewState: ObservableObject {
+    @Published private(set) var phase: OverlayPhase = .hidden
+    @Published private(set) var amplitude: Double = 0
+
+    func update(phase: OverlayPhase, amplitude: Double) {
+        self.phase = phase
+        self.amplitude = amplitude
+    }
+}
+
 struct OverlayView: View {
-    let phase: OverlayPhase
-    let amplitude: Double
+    @ObservedObject var state: OverlayViewState
 
     var body: some View {
         Group {
-            switch phase {
+            switch state.phase {
             case .recording:
                 HStack(spacing: 14) {
                     Circle()
                         .fill(.red)
                         .frame(width: 10, height: 10)
-                    WaveformView(amplitude: amplitude)
+                    WaveformView(amplitude: state.amplitude)
                     Text("Recording")
                         .font(.callout.weight(.medium))
                 }

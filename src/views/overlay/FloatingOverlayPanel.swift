@@ -4,8 +4,10 @@ import SwiftUI
 @MainActor
 final class FloatingOverlayPanel {
     private let panel: NSPanel
+    private let viewState: OverlayViewState
 
     init() {
+        viewState = OverlayViewState()
         panel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: 300, height: 72),
             styleMask: [.borderless, .nonactivatingPanel],
@@ -21,15 +23,17 @@ final class FloatingOverlayPanel {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.isMovable = false
         panel.ignoresMouseEvents = true
+        panel.contentView = NSHostingView(rootView: OverlayView(state: viewState))
     }
 
     func show(phase: OverlayPhase, amplitude: Double) {
+        viewState.update(phase: phase, amplitude: amplitude)
+
         guard phase != .hidden else {
             hide()
             return
         }
 
-        panel.contentView = NSHostingView(rootView: OverlayView(phase: phase, amplitude: amplitude))
         positionAtBottomCenter()
         panel.orderFrontRegardless()
     }

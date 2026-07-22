@@ -38,3 +38,10 @@ xcodebuild test ... -only-testing:StateOfMindTests/OverlayControllerTests
 4. Confirm the overlay does not activate or steal focus from the foreground app.
 
 Carbon global hotkey registration does not require Accessibility/input-monitoring permission. Manual hotkey interaction was not automated in this environment.
+
+## Important Review Fixes
+
+- Fixed the release/start race so a failed recording start clears the active task, resets release state, and hides the processing overlay.
+- Kept one `NSHostingView` for the overlay lifetime; phase and amplitude now update through observable view state instead of rebuilding the hosting hierarchy on every meter tick.
+- Added coverage proving a release during a failing start returns the overlay to hidden and permits another recording interaction.
+- Re-ran `OverlayControllerTests` and the complete `StateOfMindTests` unit suite; both passed.

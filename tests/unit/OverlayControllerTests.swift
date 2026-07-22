@@ -15,6 +15,44 @@ final class OverlayControllerTests: XCTestCase {
         scheduler.runScheduledAction()
         XCTAssertEqual(controller.phase, .hidden)
     }
+
+    func testFailedRecordingStartReleasedDuringStartResetsInteraction() async {
+        let startGate = RecordingStartGate()
+        let recorder = AudioRecorder(
+            controller: StubAudioRecorderController(),
+            ensureMicrophonePermission: { try await startGate.wait() }
+        )
+        let controller = OverlayController(schedule: { _, _ in })
+        let environment = AppEnvironment(
+            recorder: recorder,
+            hotkeyMonitor: HotkeyMonitor(),
+            overlayController: controller,
+            overlayPanel: FloatingOverlayPanel()
+        )
+
+        environment.handlePress()
+        await waitUntil { startGate.hasPendingStart }
+        environment.handleRelease()
+        XCTAssertEqual(controller.phase, .processing)
+
+        startGate.failStart()
+        await waitUntil { controller.phase == .hidden }
+
+        environment.handlePress()
+        XCTAssertEqual(controller.phase, .recording)
+        environment.stop()
+    }
+
+    private func waitUntil(
+        _ condition: @escaping @MainActor () -> Bool,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async {
+        for _ in 0 ..< 100 where !condition() {
+            await Task.yield()
+        }
+        XCTAssertTrue(condition(), file: file, line: line)
+    }
 }
 
 private final class TestOverlayScheduler {
@@ -29,4 +67,36 @@ private final class TestOverlayScheduler {
     func runScheduledAction() {
         action?()
     }
+}
+
+@MainActor
+private final class RecordingStartGate {
+    private var continuation: CheckedContinuation<Void, Error>?
+    private(set) var attempts = 0
+
+    var hasPendingStart: Bool {
+        continuation != nil
+    }
+
+    func wait() async throws {
+        attempts += 1
+        guard attempts == 1 else {
+            throw AudioRecorderError.permissionDenied
+        }
+        try await withCheckedThrowingContinuation { continuation in
+            self.continuation = continuation
+        }
+    }
+
+    func failStart() {
+        continuation?.resume(throwing: AudioRecorderError.permissionDenied)
+        continuation = nil
+    }
+}
+
+private final class StubAudioRecorderController: AudioRecorderControlling {
+    var onAmplitude: ((Double) -> Void)?
+
+    func beginRecording(to _: URL) throws {}
+    func endRecording() throws {}
 }

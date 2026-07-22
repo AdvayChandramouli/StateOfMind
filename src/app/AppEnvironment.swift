@@ -59,7 +59,7 @@ final class AppEnvironment: ObservableObject {
         overlayController.hide()
     }
 
-    private func handlePress() {
+    func handlePress() {
         guard recordingTask == nil else { return }
 
         interactionID = UUID()
@@ -71,7 +71,7 @@ final class AppEnvironment: ObservableObject {
                 try await recorder.start()
                 return true
             } catch {
-                if interactionID == currentInteractionID {
+                if interactionID == currentInteractionID, !releaseInProgress {
                     overlayController.hide()
                     recordingTask = nil
                     releaseInProgress = false
@@ -81,15 +81,22 @@ final class AppEnvironment: ObservableObject {
         }
     }
 
-    private func handleRelease() {
+    func handleRelease() {
         guard let recordingTask, !releaseInProgress else { return }
         let currentInteractionID = interactionID
         releaseInProgress = true
         overlayController.enterProcessing()
 
         Task { [weak self] in
-            guard let self, await recordingTask.value else { return }
+            guard let self else { return }
+            let didStartRecording = await recordingTask.value
             guard interactionID == currentInteractionID else { return }
+            guard didStartRecording else {
+                self.recordingTask = nil
+                releaseInProgress = false
+                overlayController.hide()
+                return
+            }
 
             do {
                 _ = try recorder.stop()
