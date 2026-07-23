@@ -52,7 +52,10 @@ final class OverlayController: ObservableObject {
     }
 
     private static func defaultSchedule(delay: TimeInterval, action: @escaping () -> Void) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: action)
+        // Wrap so DispatchQueue's @Sendable execute requirement isn't forced onto callers.
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            action()
+        }
     }
 }
 

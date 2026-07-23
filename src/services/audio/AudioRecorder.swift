@@ -34,16 +34,16 @@ final class AudioRecorder: ObservableObject {
     private var recordingStartTime: Date?
 
     init(
-        controller: AudioRecorderControlling = AVAudioEngineRecorder(),
+        controller: AudioRecorderControlling? = nil,
         fileManager: FileManager = .default,
         uuidGenerator: @escaping () -> UUID = UUID.init,
         ensureMicrophonePermission: (() async throws -> Void)? = nil
     ) {
-        self.controller = controller
+        self.controller = controller ?? AVAudioEngineRecorder()
         self.fileManager = fileManager
         self.uuidGenerator = uuidGenerator
         self.ensureMicrophonePermission = ensureMicrophonePermission ?? { try await Self.ensureMicrophonePermission() }
-        controller.onAmplitude = { [weak self] amplitude in
+        self.controller.onAmplitude = { [weak self] amplitude in
             Task { @MainActor in
                 self?.normalizedAmplitude = min(1, max(0, amplitude))
             }

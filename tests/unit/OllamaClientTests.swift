@@ -31,7 +31,7 @@ final class OllamaClientTests: XCTestCase {
 
         StubURLProtocol.requestHandler = { request in
             XCTAssertEqual(request.httpMethod, "POST")
-            XCTAssertEqual(request.url?.absoluteString, "http://localhost:11434/api/generate")
+            XCTAssertEqual(request.url?.absoluteString, "http://127.0.0.1:11434/api/generate")
 
             let body = try Self.httpBody(from: request)
             let json = try JSONSerialization.jsonObject(with: body) as? [String: Any]

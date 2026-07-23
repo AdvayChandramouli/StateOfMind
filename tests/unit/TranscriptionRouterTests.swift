@@ -20,6 +20,23 @@ final class TranscriptionRouterTests: XCTestCase {
         XCTAssertEqual(text, "fallback after process failure")
     }
 
+    func testWhisperMapsMissingBinaryToProcessFailed() async {
+        let service = WhisperTranscriptionService(
+            environment: [
+                "STATEOFMIND_WHISPER_BIN": "/path/that/does/not/exist/whisper-cli",
+                "STATEOFMIND_WHISPER_MODEL": "/path/that/does/not/exist/model.bin",
+            ]
+        )
+        do {
+            _ = try await service.transcribe(audioURL: URL(fileURLWithPath: "/tmp/x.caf"))
+            XCTFail("Expected whisperProcessFailed")
+        } catch let error as TranscriptionError {
+            XCTAssertEqual(error, .whisperProcessFailed)
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
+    }
+
     func testRouterUsesPrimaryWhenWhisperSucceeds() async throws {
         let router = TranscriptionRouter(
             primary: FixedSpeech(text: "hello from whisper"),

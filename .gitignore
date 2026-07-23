@@ -21,8 +21,7 @@ GoogleService-Info.plist
 .build/
 .swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
 
-# Docs
+# Docs / local agent context (not for remote)
 docs/
 PRD.md
-.cursor/rules/
-.cursor/settings.json
+.cursor/

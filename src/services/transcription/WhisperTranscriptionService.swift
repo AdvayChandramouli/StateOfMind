@@ -2,9 +2,14 @@ import Foundation
 
 struct WhisperTranscriptionService: TranscriptionServing {
     private let environment: [String: String]
+    private let fileManager: FileManager
 
-    init(environment: [String: String] = ProcessInfo.processInfo.environment) {
+    init(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        fileManager: FileManager = .default
+    ) {
         self.environment = environment
+        self.fileManager = fileManager
     }
 
     func transcribe(audioURL: URL) async throws -> String {
@@ -15,6 +20,10 @@ struct WhisperTranscriptionService: TranscriptionServing {
             !model.isEmpty
         else {
             throw TranscriptionError.whisperUnavailable
+        }
+
+        guard fileManager.isExecutableFile(atPath: bin) else {
+            throw TranscriptionError.whisperProcessFailed
         }
 
         return try await Task.detached {
@@ -31,7 +40,11 @@ struct WhisperTranscriptionService: TranscriptionServing {
         process.standardOutput = stdout
         process.standardError = Pipe()
 
-        try process.run()
+        do {
+            try process.run()
+        } catch {
+            throw TranscriptionError.whisperProcessFailed
+        }
         process.waitUntilExit()
 
         guard process.terminationStatus == 0 else {

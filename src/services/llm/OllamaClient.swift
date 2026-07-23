@@ -13,7 +13,7 @@ struct OllamaClient {
 
     init(
         model: String = "llama3.2",
-        endpoint: URL = URL(string: "http://localhost:11434/api/generate")!,
+        endpoint: URL = URL(string: "http://127.0.0.1:11434/api/generate")!,
         urlSession: URLSession = .shared
     ) {
         self.model = model
