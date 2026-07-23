@@ -12,8 +12,7 @@ final class FloatingOverlayPanel {
             contentRect: NSRect(x: 0, y: 0, width: 300, height: 72),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
-            defer: true
-        )
+            defer: true)
         panel.isFloatingPanel = true
         panel.level = .floating
         panel.backgroundColor = .clear
@@ -48,8 +47,7 @@ final class FloatingOverlayPanel {
         let panelFrame = panel.frame
         let origin = NSPoint(
             x: visibleFrame.midX - panelFrame.width / 2,
-            y: visibleFrame.minY + 32
-        )
+            y: visibleFrame.minY + 32)
         panel.setFrameOrigin(origin)
     }
 }

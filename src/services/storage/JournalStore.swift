@@ -7,7 +7,7 @@ final class JournalStore {
 
     init(container: ModelContainer) {
         self.container = container
-        self.context = ModelContext(container)
+        context = ModelContext(container)
     }
 
     func insert(_ entry: JournalEntry) throws {
@@ -24,8 +24,7 @@ final class JournalStore {
             predicate: #Predicate { entry in
                 entry.timestamp >= startOfDay && entry.timestamp < endOfDay
             },
-            sortBy: [SortDescriptor(\.timestamp)]
-        )
+            sortBy: [SortDescriptor(\.timestamp)])
         return try context.fetch(descriptor)
     }
 
@@ -45,8 +44,7 @@ final class JournalStore {
             let descriptor = FetchDescriptor<JournalEntry>(
                 predicate: #Predicate { entry in
                     entry.timestamp >= day && entry.timestamp < nextDay
-                }
-            )
+                })
             if try context.fetch(descriptor).isEmpty {
                 break
             }
@@ -65,8 +63,7 @@ final class JournalStore {
         let descriptor = FetchDescriptor<JournalEntry>(
             predicate: #Predicate { entry in
                 entry.isHighRisk == true && entry.timestamp >= cutoff
-            }
-        )
+            })
         return try !context.fetch(descriptor).isEmpty
     }
 }

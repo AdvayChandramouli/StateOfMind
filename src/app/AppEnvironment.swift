@@ -37,10 +37,8 @@ final class AppEnvironment: ObservableObject {
             pipeline: JournalPipeline(
                 transcription: TranscriptionRouter(),
                 ollama: OllamaClient(),
-                store: store
-            ),
-            menubarViewModel: MenubarViewModel(store: store)
-        )
+                store: store),
+            menubarViewModel: MenubarViewModel(store: store))
     }
 
     init(
@@ -49,8 +47,8 @@ final class AppEnvironment: ObservableObject {
         overlayController: OverlayController,
         overlayPanel: FloatingOverlayPanel,
         pipeline: JournalPipeline,
-        menubarViewModel: MenubarViewModel
-    ) {
+        menubarViewModel: MenubarViewModel)
+    {
         self.recorder = recorder
         self.hotkeyMonitor = hotkeyMonitor
         self.overlayController = overlayController
@@ -127,8 +125,7 @@ final class AppEnvironment: ObservableObject {
                 let recording = try recorder.stop()
                 _ = try await pipeline.process(
                     audioURL: recording.url,
-                    durationSeconds: recording.durationSeconds
-                )
+                    durationSeconds: recording.durationSeconds)
                 do {
                     try menubarViewModel.reload()
                 } catch {

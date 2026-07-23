@@ -21,9 +21,8 @@ struct MenuBarView: View {
                 ContentUnavailableView(
                     "No entries yet",
                     systemImage: "waveform",
-                    description: Text("Hold fn to journal")
-                )
-                .frame(maxWidth: .infinity, minHeight: 150)
+                    description: Text("Hold fn to journal"))
+                    .frame(maxWidth: .infinity, minHeight: 150)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 8) {

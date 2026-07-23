@@ -6,8 +6,8 @@ struct TranscriptionRouter: TranscriptionServing {
 
     init(
         primary: any TranscriptionServing = WhisperTranscriptionService(),
-        fallback: any TranscriptionServing = SpeechTranscriptionService()
-    ) {
+        fallback: any TranscriptionServing = SpeechTranscriptionService())
+    {
         self.primary = primary
         self.fallback = fallback
     }

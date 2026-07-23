@@ -1,5 +1,5 @@
-import XCTest
 import SwiftData
+import XCTest
 @testable import StateOfMind
 
 final class JournalStoreTests: XCTestCase {
@@ -20,8 +20,7 @@ final class JournalStoreTests: XCTestCase {
             sentimentScore: 0.2,
             thematicTags: ["gratitude"],
             audioDurationSeconds: 1.5,
-            isHighRisk: false
-        )
+            isHighRisk: false)
         try store.insert(entry)
         let today = try store.entriesForToday()
         XCTAssertEqual(today.count, 1)
@@ -37,7 +36,7 @@ final class JournalStoreTests: XCTestCase {
     func testStreakCountsConsecutiveDays() throws {
         let cal = Calendar.current
         let today = Date()
-        let yesterday = cal.date(byAdding: .day, value: -1, to: today)!
+        let yesterday = try XCTUnwrap(cal.date(byAdding: .day, value: -1, to: today))
         try store.insert(.fixture(id: "a", timestamp: yesterday))
         try store.insert(.fixture(id: "b", timestamp: today))
         XCTAssertEqual(try store.streak(endingAt: today), 2)
@@ -48,8 +47,8 @@ extension JournalEntry {
     static func fixture(
         id: String = UUID().uuidString,
         timestamp: Date = .now,
-        isHighRisk: Bool = false
-    ) -> JournalEntry {
+        isHighRisk: Bool = false) -> JournalEntry
+    {
         JournalEntry(
             id: id,
             timestamp: timestamp,
@@ -58,7 +57,6 @@ extension JournalEntry {
             sentimentScore: 0,
             thematicTags: ["uncertainty"],
             audioDurationSeconds: 1,
-            isHighRisk: isHighRisk
-        )
+            isHighRisk: isHighRisk)
     }
 }

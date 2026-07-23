@@ -19,14 +19,12 @@ final class MenubarViewModelTests: XCTestCase {
             id: "earlier",
             timestamp: earlier,
             cleanedTranscript: "Two words",
-            tags: ["work"]
-        ))
+            tags: ["work"]))
         try store.insert(makeEntry(
             id: "latest",
             timestamp: now,
             cleanedTranscript: "Three more words",
-            tags: ["gratitude"]
-        ))
+            tags: ["gratitude"]))
 
         let viewModel = MenubarViewModel(store: store)
         try viewModel.reload()
@@ -51,8 +49,8 @@ final class MenubarViewModelTests: XCTestCase {
         timestamp: Date = .now,
         cleanedTranscript: String = "Cleaned words here",
         tags: [String] = ["uncertainty"],
-        isHighRisk: Bool = false
-    ) -> JournalEntry {
+        isHighRisk: Bool = false) -> JournalEntry
+    {
         JournalEntry(
             id: id,
             timestamp: timestamp,
@@ -61,7 +59,6 @@ final class MenubarViewModelTests: XCTestCase {
             sentimentScore: 0,
             thematicTags: tags,
             audioDurationSeconds: 1,
-            isHighRisk: isHighRisk
-        )
+            isHighRisk: isHighRisk)
     }
 }

@@ -20,8 +20,8 @@ final class JournalEntry {
         sentimentScore: Double,
         thematicTags: [String],
         audioDurationSeconds: Double,
-        isHighRisk: Bool
-    ) {
+        isHighRisk: Bool)
+    {
         self.id = id
         self.timestamp = timestamp
         self.rawTranscript = rawTranscript

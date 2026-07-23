@@ -6,8 +6,8 @@ struct WhisperTranscriptionService: TranscriptionServing {
 
     init(
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        fileManager: FileManager = .default
-    ) {
+        fileManager: FileManager = .default)
+    {
         self.environment = environment
         self.fileManager = fileManager
     }

@@ -28,8 +28,8 @@ struct SpeechTranscriptionService: TranscriptionServing {
 
     private func recognize(
         request: SFSpeechURLRecognitionRequest,
-        with recognizer: SFSpeechRecognizer
-    ) async throws -> String {
+        with recognizer: SFSpeechRecognizer) async throws -> String
+    {
         try await withCheckedThrowingContinuation { continuation in
             var hasResumed = false
             let lock = NSLock()

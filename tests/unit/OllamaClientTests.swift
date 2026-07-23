@@ -41,13 +41,12 @@ final class OllamaClientTests: XCTestCase {
             XCTAssertEqual(json?["system"] as? String, OllamaPrompt.system)
             XCTAssertEqual(json?["prompt"] as? String, "um like I feel stressed")
 
-            let response = HTTPURLResponse(
-                url: try XCTUnwrap(request.url),
+            let response = try HTTPURLResponse(
+                url: XCTUnwrap(request.url),
                 statusCode: 200,
                 httpVersion: nil,
-                headerFields: nil
-            )!
-            return (response, try XCTUnwrap(envelopeData))
+                headerFields: nil)!
+            return try (response, XCTUnwrap(envelopeData))
         }
 
         let client = OllamaClient(urlSession: stubSession)
@@ -72,13 +71,12 @@ final class OllamaClientTests: XCTestCase {
         """.data(using: .utf8)!
 
         StubURLProtocol.requestHandler = { request in
-            let response = HTTPURLResponse(
-                url: try XCTUnwrap(request.url),
+            let response = try HTTPURLResponse(
+                url: XCTUnwrap(request.url),
                 statusCode: 200,
                 httpVersion: nil,
-                headerFields: nil
-            )!
-            return (response, try XCTUnwrap(envelopeData))
+                headerFields: nil)!
+            return try (response, XCTUnwrap(envelopeData))
         }
 
         let client = OllamaClient(urlSession: stubSession)
@@ -90,12 +88,11 @@ final class OllamaClientTests: XCTestCase {
 
     func testClientThrowsOnHTTPError() async {
         StubURLProtocol.requestHandler = { request in
-            let response = HTTPURLResponse(
-                url: try XCTUnwrap(request.url),
+            let response = try HTTPURLResponse(
+                url: XCTUnwrap(request.url),
                 statusCode: 500,
                 httpVersion: nil,
-                headerFields: nil
-            )!
+                headerFields: nil)!
             return (response, Data())
         }
 
@@ -104,7 +101,7 @@ final class OllamaClientTests: XCTestCase {
             _ = try await client.analyze(rawTranscript: "test")
             XCTFail("Expected HTTP error")
         } catch let error as OllamaClientError {
-            if case .httpError(let code) = error {
+            if case let .httpError(code) = error {
                 XCTAssertEqual(code, 500)
             } else {
                 XCTFail("Unexpected OllamaClientError: \(error)")
@@ -116,12 +113,11 @@ final class OllamaClientTests: XCTestCase {
 
     func testClientThrowsOnInvalidInnerJSON() async {
         StubURLProtocol.requestHandler = { request in
-            let response = HTTPURLResponse(
-                url: try XCTUnwrap(request.url),
+            let response = try HTTPURLResponse(
+                url: XCTUnwrap(request.url),
                 statusCode: 200,
                 httpVersion: nil,
-                headerFields: nil
-            )!
+                headerFields: nil)!
             let data = """
             {"response":"not valid json","done":true}
             """.data(using: .utf8)!
@@ -143,9 +139,13 @@ final class OllamaClientTests: XCTestCase {
 private final class StubURLProtocol: URLProtocol {
     nonisolated(unsafe) static var requestHandler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
 
-    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canInit(with request: URLRequest) -> Bool {
+        true
+    }
 
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest {
+        request
+    }
 
     override func startLoading() {
         guard let handler = Self.requestHandler else {
@@ -190,7 +190,9 @@ private extension InputStream {
             if read < 0 {
                 throw streamError ?? URLError(.cannotOpenFile)
             }
-            if read == 0 { break }
+            if read == 0 {
+                break
+            }
             data.append(buffer, count: read)
         }
         return data

@@ -19,16 +19,12 @@ final class JournalPipelineTests: XCTestCase {
                     cleanedText: "I feel burnout",
                     sentimentScore: -0.4,
                     thematicTags: ["burnout"],
-                    isHighRisk: false
-                )
-            ),
-            store: store
-        )
+                    isHighRisk: false)),
+            store: store)
 
         let entry = try await pipeline.process(
             audioURL: URL(fileURLWithPath: "/tmp/a.caf"),
-            durationSeconds: 2
-        )
+            durationSeconds: 2)
 
         XCTAssertFalse(entry.id.isEmpty)
         XCTAssertEqual(entry.rawTranscript, "um I feel burnout")

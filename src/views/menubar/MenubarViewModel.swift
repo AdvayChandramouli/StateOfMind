@@ -17,7 +17,7 @@ final class MenubarViewModel: ObservableObject {
     func reload() throws {
         streak = try store.streak()
         wordCountToday = try store.wordCountToday()
-        todaysEntries = Array(try store.entriesForToday().reversed())
+        todaysEntries = try Array(store.entriesForToday().reversed())
         showCrisisBanner = try store.hasHighRiskInLast24Hours()
     }
 }

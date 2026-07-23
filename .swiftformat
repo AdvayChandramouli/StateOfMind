@@ -1,0 +1,22 @@
+# StateOfMind SwiftFormat — linted in CI (`swiftformat --lint`)
+# Prefer matching existing Xcode/SwiftUI style; keep diffs small.
+
+--swiftversion 5.0
+
+# Indentation / wrapping
+--indent 4
+--tabwidth 4
+--maxwidth 120
+--wraparguments before-first
+--wrapparameters before-first
+--wrapcollections before-first
+--closingparen same-line
+
+# Prefer existing project habits
+--self remove
+--importgrouping testable-bottom
+--trimwhitespace always
+--stripunusedargs closure-only
+--disable blankLinesAtStartOfScope,blankLinesAtEndOfScope,blankLinesBetweenScopes
+--disable organizeDeclarations
+--exclude DerivedData,.build,.git

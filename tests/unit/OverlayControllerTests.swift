@@ -20,23 +20,20 @@ final class OverlayControllerTests: XCTestCase {
         let startGate = RecordingStartGate()
         let recorder = AudioRecorder(
             controller: StubAudioRecorderController(),
-            ensureMicrophonePermission: { try await startGate.wait() }
-        )
+            ensureMicrophonePermission: { try await startGate.wait() })
         let controller = OverlayController(schedule: { _, _ in })
-        let store = JournalStore(container: try ModelContainerFactory.makeInMemory())
+        let store = try JournalStore(container: ModelContainerFactory.makeInMemory())
         let pipeline = JournalPipeline(
             transcription: TranscriptionRouter(),
             ollama: OllamaClient(),
-            store: store
-        )
+            store: store)
         let environment = AppEnvironment(
             recorder: recorder,
             hotkeyMonitor: HotkeyMonitor(),
             overlayController: controller,
             overlayPanel: FloatingOverlayPanel(),
             pipeline: pipeline,
-            menubarViewModel: MenubarViewModel(store: store)
-        )
+            menubarViewModel: MenubarViewModel(store: store))
 
         environment.handlePress()
         await waitUntil { startGate.hasPendingStart }
@@ -54,8 +51,8 @@ final class OverlayControllerTests: XCTestCase {
     private func waitUntil(
         _ condition: @escaping @MainActor () -> Bool,
         file: StaticString = #filePath,
-        line: UInt = #line
-    ) async {
+        line: UInt = #line) async
+    {
         for _ in 0 ..< 100 where !condition() {
             await Task.yield()
         }

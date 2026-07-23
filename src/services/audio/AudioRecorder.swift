@@ -37,8 +37,8 @@ final class AudioRecorder: ObservableObject {
         controller: AudioRecorderControlling? = nil,
         fileManager: FileManager = .default,
         uuidGenerator: @escaping () -> UUID = UUID.init,
-        ensureMicrophonePermission: (() async throws -> Void)? = nil
-    ) {
+        ensureMicrophonePermission: (() async throws -> Void)? = nil)
+    {
         self.controller = controller ?? AVAudioEngineRecorder()
         self.fileManager = fileManager
         self.uuidGenerator = uuidGenerator

@@ -14,8 +14,8 @@ final class JournalPipeline {
     init(
         transcription: any TranscriptionServing,
         ollama: any OllamaAnalyzing,
-        store: JournalStore
-    ) {
+        store: JournalStore)
+    {
         self.transcription = transcription
         self.ollama = ollama
         self.store = store
@@ -32,8 +32,7 @@ final class JournalPipeline {
             sentimentScore: analysis.sentimentScore,
             thematicTags: analysis.thematicTags,
             audioDurationSeconds: durationSeconds,
-            isHighRisk: analysis.isHighRisk
-        )
+            isHighRisk: analysis.isHighRisk)
 
         try store.insert(entry)
         return entry
