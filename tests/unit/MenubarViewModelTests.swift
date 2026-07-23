@@ -8,11 +8,20 @@ final class MenubarViewModelTests: XCTestCase {
     private var store: JournalStore!
 
     override func setUpWithError() throws {
+        // #region agent log
+        agentDebugLog("H1,H2,H3,H4", "MenubarViewModelTests.swift:setUpWithError", "entered main-actor setup")
+        // #endregion
         container = try ModelContainerFactory.makeInMemory()
         store = JournalStore(container: container)
+        // #region agent log
+        agentDebugLog("H3", "MenubarViewModelTests.swift:setUpWithError", "constructed in-memory store")
+        // #endregion
     }
 
     func testReloadPublishesTodayStatsAndNewestEntriesFirst() throws {
+        // #region agent log
+        agentDebugLog("H1,H2", "MenubarViewModelTests.swift:testReloadPublishes", "entered synchronous test body")
+        // #endregion
         let now = Date()
         let earlier = now.addingTimeInterval(-60)
         try store.insert(makeEntry(
