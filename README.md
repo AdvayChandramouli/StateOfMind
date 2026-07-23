@@ -15,7 +15,7 @@ Hotkey (hold) → AVFoundation capture → Whisper STT (Speech fallback) → Oll
 
 | Piece | Behavior |
 | --- | --- |
-| Push-to-talk | Default `Option + Space`; hold to record, release to process |
+| Push-to-talk | Default `fn` (Globe); hold to record, release to process |
 | Floating overlay | Bottom-center waveform → processing → auto-dismiss (1.5s) |
 | Local AI | Whisper (optional) + macOS Speech fallback + Ollama (`llama3.2` default) |
 | Storage | SwiftData at `~/Library/Application Support/StateOfMind/stateofmind.store` |
@@ -64,11 +64,11 @@ Launch StateOfMind from the same shell (Xcode scheme → Run → Arguments → E
 
 1. Grant **Microphone** when prompted (required for recording).
 2. Grant **Speech Recognition** if Whisper is unavailable (System Settings → Privacy & Security → Speech Recognition).
-3. Hold **`Option + Space`** — overlay shows recording waveform.
+3. Hold **`fn`** (Globe on newer keyboards) — overlay shows recording waveform.
 4. Release — overlay switches to "Refining thought...", then "Thought saved" and dismisses.
 5. Click the menubar brain icon to see today's entries, streak, and word count.
 
-**Note:** Global hotkeys use Carbon `RegisterEventHotKey`. If the shortcut does not fire, check that another app has not claimed `Option + Space`, and on some macOS versions ensure StateOfMind is allowed under **Privacy & Security → Accessibility** (Input Monitoring).
+**Note:** Push-to-talk watches the fn/Globe key via `NSEvent` monitors. Grant **Privacy & Security → Accessibility** (and Input Monitoring if prompted) so the key is detected while other apps are focused.
 
 ### 5. Data location
 

@@ -1,4 +1,4 @@
-import Carbon
+import AppKit
 import Foundation
 
 @MainActor
@@ -6,103 +6,61 @@ final class HotkeyMonitor {
     var onPress: (() -> Void)?
     var onRelease: (() -> Void)?
 
-    private var hotKeyReference: EventHotKeyRef?
-    private var eventHandlerReference: EventHandlerRef?
+    private var globalMonitor: Any?
+    private var localMonitor: Any?
     private var isPressed = false
 
+    /// Virtual key code for the Fn / Globe key.
+    private static let fnKeyCode: UInt16 = 63
+
     func start() {
-        guard hotKeyReference == nil else { return }
+        guard globalMonitor == nil, localMonitor == nil else { return }
 
-        var eventTypes = [
-            EventTypeSpec(
-                eventClass: OSType(kEventClassKeyboard),
-                eventKind: UInt32(kEventHotKeyPressed)
-            ),
-            EventTypeSpec(
-                eventClass: OSType(kEventClassKeyboard),
-                eventKind: UInt32(kEventHotKeyReleased)
-            ),
-        ]
+        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            Task { @MainActor in
+                self?.handleFlagsChanged(event)
+            }
+        }
 
-        let userData = Unmanaged.passUnretained(self).toOpaque()
-        InstallEventHandler(
-            GetApplicationEventTarget(),
-            Self.eventHandler,
-            eventTypes.count,
-            &eventTypes,
-            userData,
-            &eventHandlerReference
-        )
-
-        let hotKeyID = EventHotKeyID(signature: Self.signature, id: 1)
-        RegisterEventHotKey(
-            UInt32(kVK_Space),
-            UInt32(optionKey),
-            hotKeyID,
-            GetApplicationEventTarget(),
-            0,
-            &hotKeyReference
-        )
+        localMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            Task { @MainActor in
+                self?.handleFlagsChanged(event)
+            }
+            return event
+        }
     }
 
     func stop() {
-        if let hotKeyReference {
-            UnregisterEventHotKey(hotKeyReference)
+        if let globalMonitor {
+            NSEvent.removeMonitor(globalMonitor)
         }
-        if let eventHandlerReference {
-            RemoveEventHandler(eventHandlerReference)
+        if let localMonitor {
+            NSEvent.removeMonitor(localMonitor)
         }
-        hotKeyReference = nil
-        eventHandlerReference = nil
+        globalMonitor = nil
+        localMonitor = nil
         isPressed = false
     }
 
     deinit {
-        if let hotKeyReference {
-            UnregisterEventHotKey(hotKeyReference)
+        if let globalMonitor {
+            NSEvent.removeMonitor(globalMonitor)
         }
-        if let eventHandlerReference {
-            RemoveEventHandler(eventHandlerReference)
+        if let localMonitor {
+            NSEvent.removeMonitor(localMonitor)
         }
     }
 
-    private func handleEvent(kind: UInt32) {
-        switch kind {
-        case UInt32(kEventHotKeyPressed) where !isPressed:
+    private func handleFlagsChanged(_ event: NSEvent) {
+        guard event.keyCode == Self.fnKeyCode else { return }
+
+        let fnDown = event.modifierFlags.contains(.function)
+        if fnDown, !isPressed {
             isPressed = true
             onPress?()
-        case UInt32(kEventHotKeyReleased) where isPressed:
+        } else if !fnDown, isPressed {
             isPressed = false
             onRelease?()
-        default:
-            break
         }
-    }
-
-    nonisolated private static let signature: OSType = 0x534F4D48 // "SOMH"
-
-    nonisolated private static let eventHandler: EventHandlerUPP = { _, event, userData in
-        guard let event, let userData else { return noErr }
-
-        var hotKeyID = EventHotKeyID()
-        let status = GetEventParameter(
-            event,
-            EventParamName(kEventParamDirectObject),
-            EventParamType(typeEventHotKeyID),
-            nil,
-            MemoryLayout<EventHotKeyID>.size,
-            nil,
-            &hotKeyID
-        )
-        guard status == noErr, hotKeyID.signature == signature, hotKeyID.id == 1 else {
-            return OSStatus(eventNotHandledErr)
-        }
-
-        let monitor = Unmanaged<HotkeyMonitor>.fromOpaque(userData).takeUnretainedValue()
-        let kind = GetEventKind(event)
-        Task { @MainActor in
-            monitor.handleEvent(kind: kind)
-        }
-        return noErr
     }
 }

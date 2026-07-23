@@ -21,7 +21,7 @@ struct MenuBarView: View {
                 ContentUnavailableView(
                     "No entries yet",
                     systemImage: "waveform",
-                    description: Text("Hold ⌥Space to journal")
+                    description: Text("Hold fn to journal")
                 )
                 .frame(maxWidth: .infinity, minHeight: 150)
             } else {
@@ -48,7 +48,7 @@ struct MenuBarView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("StateOfMind")
                     .font(.title2.bold())
-                Text("Hold ⌥Space to journal")
+                Text("Hold fn to journal")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

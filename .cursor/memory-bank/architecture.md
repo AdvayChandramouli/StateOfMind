@@ -2,7 +2,7 @@
 
 ## Overview
 
-StateOfMind is a macOS 14+ menubar utility (`LSUIElement`, no Dock icon). The user holds **Option + Space** to record a voice journal entry. On release, audio flows through transcription → local Ollama analysis → SwiftData persistence. A floating overlay mirrors recording/processing state; the menubar popover shows today's feed, streak, word count, and an optional 988 crisis banner.
+StateOfMind is a macOS 14+ menubar utility (`LSUIElement`, no Dock icon). The user holds **fn** (Globe) to record a voice journal entry. On release, audio flows through transcription → local Ollama analysis → SwiftData persistence. A floating overlay mirrors recording/processing state; the menubar popover shows today's feed, streak, word count, and an optional 988 crisis banner.
 
 All processing is intended to stay on-device. The only routine network call is `POST http://localhost:11434/api/generate` (Ollama).
 
@@ -11,7 +11,7 @@ All processing is intended to stay on-device. The only routine network call is `
 | Layer | Technology |
 | --- | --- |
 | UI | SwiftUI (`MenuBarExtra`, custom `NSPanel` overlay) |
-| Hotkey | Carbon `RegisterEventHotKey` (`HotkeyMonitor`) |
+| Hotkey | `NSEvent` flagsChanged monitors for fn/Globe (`HotkeyMonitor`) |
 | Audio | AVFoundation (`AudioRecorder` / `AVAudioEngine`) |
 | STT | `whisper.cpp` CLI via env vars; fallback `SFSpeechRecognizer` |
 | LLM | Ollama REST (`OllamaClient`, default model `llama3.2`) |
@@ -44,7 +44,7 @@ tests/ui/        launch smoke tests
 
 ### Push-to-talk + overlay
 
-- `HotkeyMonitor` registers Option+Space press/release.
+- `HotkeyMonitor` watches fn/Globe press/release via local + global `NSEvent` monitors.
 - `AppEnvironment` coordinates recorder, overlay phases, and pipeline.
 - `OverlayController` phases: `hidden → recording → processing → complete → hidden` (1.5s auto-dismiss after complete).
 
@@ -100,19 +100,19 @@ None. Local-only PoC; no iCloud or backend.
 | `JournalPipeline.swift` | transcribe → analyze → insert |
 | `JournalStore.swift` | CRUD queries (today, streak, high-risk) |
 | `OllamaClient.swift` | localhost LLM integration |
-| `HotkeyMonitor.swift` | Option+Space Carbon hotkey |
+| `HotkeyMonitor.swift` | fn/Globe push-to-talk (`NSEvent`) |
 | `FloatingOverlayPanel.swift` | borderless bottom-center panel |
 
 ## Decisions
 
 1. **SwiftData over GRDB** — PoC stores the PRD field set with `@Model`; avoids extra SPM dependency and matches SwiftUI stack. PRD still describes SQL schema for contract clarity.
 2. **Whisper via external CLI** — env-configured binary keeps whisper.cpp out of the Xcode graph; Speech fallback ensures the app runs without whisper setup.
-3. **Carbon hotkey** — no third-party HotKey package; hardcoded Option+Space per PoC scope.
+3. **fn/Globe via NSEvent** — Carbon `RegisterEventHotKey` cannot bind fn alone; hardcoded fn/Globe (`keyCode` 63) with local+global monitors. Needs Accessibility for global detection.
 4. **Ollama default `llama3.2`** — configurable in `OllamaClient.init`; must be pulled locally.
 5. **App Sandbox network client** — entitlement enabled for localhost Ollama only.
 
 ## Open questions
 
-- Live E2E not fully validated: need `ollama pull llama3.2`, mic TCC, Speech/Whisper path, and optional Accessibility for global hotkey on some systems.
+- Live E2E not fully validated: need `ollama pull llama3.2`, mic TCC, Speech/Whisper path, and Accessibility for global fn-key detection.
 - Speech fallback may use on-device recognition on recent macOS; confirm offline behavior if strict air-gap is required.
 - Hotkey settings UI and multi-day analytics deferred post-PoC.
