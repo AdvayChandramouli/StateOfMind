@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Pre-commit hook: auto-format Swift files with SwiftFormat, then verify lint passes.
+# Install once: git config core.hooksPath .githooks
+set -euo pipefail
+
+if ! command -v swiftformat &>/dev/null; then
+  echo "⚠️  swiftformat not found. Run: brew install swiftformat"
+  echo "   Then re-try your commit."
+  exit 1
+fi
+
+# Collect staged .swift files so we only reformat what's changing.
+STAGED=$(git diff --cached --name-only --diff-filter=ACM | grep '\.swift$' || true)
+
+if [ -z "$STAGED" ]; then
+  exit 0
+fi
+
+echo "→ SwiftFormat: formatting staged Swift files…"
+# Run formatter on the whole project (uses .swiftformat config) so surrounding
+# context is consistent, then re-stage any files that were already staged.
+swiftformat . --quiet
+
+# Re-stage files that swiftformat may have changed.
+while IFS= read -r file; do
+  if [ -f "$file" ]; then
+    git add "$file"
+  fi
+done <<< "$STAGED"
+
+# Final lint check — fail the commit if anything still differs.
+echo "→ SwiftFormat: lint check…"
+if ! swiftformat --lint . --quiet; then
+  echo ""
+  echo "✗ SwiftFormat lint failed. Review the diff above and re-stage."
+  exit 1
+fi
+
+echo "✓ SwiftFormat passed."
