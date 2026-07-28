@@ -7,13 +7,16 @@ enum OllamaClientError: Error, Equatable {
 }
 
 struct OllamaClient {
+    static let defaultModel = "llama3.2"
+    static let defaultEndpoint = URL(string: "http://127.0.0.1:11434/api/generate")!
+
     let model: String
     let endpoint: URL
     let urlSession: URLSession
 
     init(
-        model: String = "llama3.2",
-        endpoint: URL = URL(string: "http://127.0.0.1:11434/api/generate")!,
+        model: String = OllamaClient.defaultModel,
+        endpoint: URL = OllamaClient.defaultEndpoint,
         urlSession: URLSession = .shared)
     {
         self.model = model

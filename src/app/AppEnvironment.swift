@@ -8,6 +8,8 @@ final class AppEnvironment: ObservableObject {
     let overlayController: OverlayController
     let menubarViewModel: MenubarViewModel
 
+    @Published private(set) var isDictating = false
+
     private let hotkeyMonitor: HotkeyMonitor
     private let overlayPanel: FloatingOverlayPanel
     private let pipeline: JournalPipeline
@@ -79,6 +81,7 @@ final class AppEnvironment: ObservableObject {
         recordingTask?.cancel()
         recordingTask = nil
         releaseInProgress = false
+        isDictating = false
         overlayController.hide()
     }
 
@@ -87,6 +90,7 @@ final class AppEnvironment: ObservableObject {
 
         interactionID = UUID()
         let currentInteractionID = interactionID
+        isDictating = true
         overlayController.enterRecording()
         recordingTask = Task { [weak self] in
             guard let self else { return false }
@@ -98,6 +102,7 @@ final class AppEnvironment: ObservableObject {
                     overlayController.hide()
                     recordingTask = nil
                     releaseInProgress = false
+                    isDictating = false
                 }
                 return false
             }
@@ -117,6 +122,7 @@ final class AppEnvironment: ObservableObject {
             guard didStartRecording else {
                 self.recordingTask = nil
                 releaseInProgress = false
+                isDictating = false
                 overlayController.hide()
                 return
             }
@@ -134,11 +140,13 @@ final class AppEnvironment: ObservableObject {
                 guard !Task.isCancelled, interactionID == currentInteractionID else { return }
                 self.recordingTask = nil
                 releaseInProgress = false
+                isDictating = false
                 overlayController.enterComplete()
             } catch {
                 NSLog("Journal pipeline failed: %@", String(describing: error))
                 self.recordingTask = nil
                 releaseInProgress = false
+                isDictating = false
                 overlayController.hide()
             }
         }

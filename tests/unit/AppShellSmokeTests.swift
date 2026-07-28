@@ -8,7 +8,19 @@ final class AppShellSmokeTests: XCTestCase {
         agentDebugLog("H1,H2,H3,H4", "AppShellSmokeTests.swift:testMenuBarViewRendersTitle", "entered sync smoke test")
         // #endregion
         let store = try JournalStore(container: ModelContainerFactory.makeInMemory())
-        let view = MenuBarView(viewModel: MenubarViewModel(store: store))
+        let environment = AppEnvironment(
+            recorder: AudioRecorder(controller: SmokeAudioRecorderController(), ensureMicrophonePermission: {}),
+            hotkeyMonitor: HotkeyMonitor(),
+            overlayController: OverlayController(schedule: { _, _ in }),
+            overlayPanel: FloatingOverlayPanel(),
+            pipeline: JournalPipeline(
+                transcription: TranscriptionRouter(),
+                ollama: OllamaClient(),
+                store: store),
+            menubarViewModel: MenubarViewModel(store: store))
+        let view = MenuBarView(
+            viewModel: environment.menubarViewModel,
+            environment: environment)
         // #region agent log
         agentDebugLog(
             "H3",
@@ -17,4 +29,11 @@ final class AppShellSmokeTests: XCTestCase {
         // #endregion
         XCTAssertNotNil(view)
     }
+}
+
+private final class SmokeAudioRecorderController: AudioRecorderControlling {
+    var onAmplitude: ((Double) -> Void)?
+
+    func beginRecording(to _: URL) throws {}
+    func endRecording() throws {}
 }

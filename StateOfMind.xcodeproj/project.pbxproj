@@ -18,6 +18,10 @@
 		A100001B0010EEE200F7E839 /* OllamaAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100001A0010EEE200F7E839 /* OllamaAnalysis.swift */; };
 		A100001D0010EEE200F7E839 /* OllamaPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100001C0010EEE200F7E839 /* OllamaPrompt.swift */; };
 		A100001F0010EEE200F7E839 /* OllamaClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100001E0010EEE200F7E839 /* OllamaClient.swift */; };
+		A10000490010EEE200F7E839 /* TranscriptCleanup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000480010EEE200F7E839 /* TranscriptCleanup.swift */; };
+		A100004B0010EEE200F7E839 /* TranscriptCleanupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100004A0010EEE200F7E839 /* TranscriptCleanupTests.swift */; };
+		A100004D0010EEE200F7E839 /* AppConfigSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100004C0010EEE200F7E839 /* AppConfigSnapshot.swift */; };
+		A100004F0010EEE200F7E839 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100004E0010EEE200F7E839 /* SettingsView.swift */; };
 		A10000210010EEE200F7E839 /* OllamaAnalysisDecodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000200010EEE200F7E839 /* OllamaAnalysisDecodingTests.swift */; };
 		A10000230010EEE200F7E839 /* OllamaClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000220010EEE200F7E839 /* OllamaClientTests.swift */; };
 		A10000250010EEE200F7E839 /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000240010EEE200F7E839 /* AudioRecorder.swift */; };
@@ -38,6 +42,7 @@
 		A10000430010EEE200F7E839 /* EntryRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000420010EEE200F7E839 /* EntryRowView.swift */; };
 		A10000450010EEE200F7E839 /* CrisisBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000440010EEE200F7E839 /* CrisisBannerView.swift */; };
 		A10000470010EEE200F7E839 /* MenubarViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000460010EEE200F7E839 /* MenubarViewModelTests.swift */; };
+		A10000510010EEE200F7E839 /* AppConfigSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000500010EEE200F7E839 /* AppConfigSnapshotTests.swift */; };
 		A10000130010EEE200F7E839 /* JournalEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000120010EEE200F7E839 /* JournalEntry.swift */; };
 		A10000150010EEE200F7E839 /* ModelContainerFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000140010EEE200F7E839 /* ModelContainerFactory.swift */; };
 		A10000170010EEE200F7E839 /* JournalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000160010EEE200F7E839 /* JournalStore.swift */; };
@@ -75,6 +80,10 @@
 		A100001A0010EEE200F7E839 /* OllamaAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OllamaAnalysis.swift; path = src/models/OllamaAnalysis.swift; sourceTree = "<group>"; };
 		A100001C0010EEE200F7E839 /* OllamaPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OllamaPrompt.swift; path = src/services/llm/OllamaPrompt.swift; sourceTree = "<group>"; };
 		A100001E0010EEE200F7E839 /* OllamaClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OllamaClient.swift; path = src/services/llm/OllamaClient.swift; sourceTree = "<group>"; };
+		A10000480010EEE200F7E839 /* TranscriptCleanup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TranscriptCleanup.swift; path = src/services/llm/TranscriptCleanup.swift; sourceTree = "<group>"; };
+		A100004A0010EEE200F7E839 /* TranscriptCleanupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TranscriptCleanupTests.swift; path = tests/unit/TranscriptCleanupTests.swift; sourceTree = "<group>"; };
+		A100004C0010EEE200F7E839 /* AppConfigSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppConfigSnapshot.swift; path = src/app/AppConfigSnapshot.swift; sourceTree = "<group>"; };
+		A100004E0010EEE200F7E839 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SettingsView.swift; path = src/views/menubar/SettingsView.swift; sourceTree = "<group>"; };
 		A10000200010EEE200F7E839 /* OllamaAnalysisDecodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OllamaAnalysisDecodingTests.swift; path = tests/unit/OllamaAnalysisDecodingTests.swift; sourceTree = "<group>"; };
 		A10000220010EEE200F7E839 /* OllamaClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OllamaClientTests.swift; path = tests/unit/OllamaClientTests.swift; sourceTree = "<group>"; };
 		A10000240010EEE200F7E839 /* AudioRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AudioRecorder.swift; path = src/services/audio/AudioRecorder.swift; sourceTree = "<group>"; };
@@ -95,6 +104,7 @@
 		A10000420010EEE200F7E839 /* EntryRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = EntryRowView.swift; path = src/views/menubar/EntryRowView.swift; sourceTree = "<group>"; };
 		A10000440010EEE200F7E839 /* CrisisBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CrisisBannerView.swift; path = src/views/menubar/CrisisBannerView.swift; sourceTree = "<group>"; };
 		A10000460010EEE200F7E839 /* MenubarViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MenubarViewModelTests.swift; path = tests/unit/MenubarViewModelTests.swift; sourceTree = "<group>"; };
+		A10000500010EEE200F7E839 /* AppConfigSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppConfigSnapshotTests.swift; path = tests/unit/AppConfigSnapshotTests.swift; sourceTree = "<group>"; };
 		D086D2A23010EEE200F7E839 /* StateOfMind.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StateOfMind.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D086D2B13010EEE300F7E839 /* StateOfMindTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StateOfMindTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D086D2BB3010EEE300F7E839 /* StateOfMindUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StateOfMindUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -151,6 +161,7 @@
 			children = (
 				A10000040010EEE200F7E839 /* StateOfMindApp.swift */,
 				A100003A0010EEE200F7E839 /* AppEnvironment.swift */,
+				A100004C0010EEE200F7E839 /* AppConfigSnapshot.swift */,
 			);
 			name = app;
 			sourceTree = "<group>";
@@ -217,6 +228,7 @@
 			children = (
 				A100001C0010EEE200F7E839 /* OllamaPrompt.swift */,
 				A100001E0010EEE200F7E839 /* OllamaClient.swift */,
+				A10000480010EEE200F7E839 /* TranscriptCleanup.swift */,
 			);
 			name = llm;
 			sourceTree = "<group>";
@@ -246,6 +258,7 @@
 				A10000400010EEE200F7E839 /* MenubarViewModel.swift */,
 				A10000420010EEE200F7E839 /* EntryRowView.swift */,
 				A10000440010EEE200F7E839 /* CrisisBannerView.swift */,
+				A100004E0010EEE200F7E839 /* SettingsView.swift */,
 			);
 			name = menubar;
 			sourceTree = "<group>";
@@ -289,6 +302,8 @@
 				A10000320010EEE200F7E839 /* OverlayControllerTests.swift */,
 				A100003E0010EEE200F7E839 /* JournalPipelineTests.swift */,
 				A10000460010EEE200F7E839 /* MenubarViewModelTests.swift */,
+				A100004A0010EEE200F7E839 /* TranscriptCleanupTests.swift */,
+				A10000500010EEE200F7E839 /* AppConfigSnapshotTests.swift */,
 			);
 			name = unit;
 			sourceTree = "<group>";
@@ -449,13 +464,16 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000050010EEE200F7E839 /* StateOfMindApp.swift in Sources */,
+				A100004D0010EEE200F7E839 /* AppConfigSnapshot.swift in Sources */,
 				A10000110010EEE200F7E839 /* MenuBarView.swift in Sources */,
+				A100004F0010EEE200F7E839 /* SettingsView.swift in Sources */,
 				A10000130010EEE200F7E839 /* JournalEntry.swift in Sources */,
 				A10000150010EEE200F7E839 /* ModelContainerFactory.swift in Sources */,
 				A10000170010EEE200F7E839 /* JournalStore.swift in Sources */,
 				A100001B0010EEE200F7E839 /* OllamaAnalysis.swift in Sources */,
 				A100001D0010EEE200F7E839 /* OllamaPrompt.swift in Sources */,
 				A100001F0010EEE200F7E839 /* OllamaClient.swift in Sources */,
+				A10000490010EEE200F7E839 /* TranscriptCleanup.swift in Sources */,
 				A10000250010EEE200F7E839 /* AudioRecorder.swift in Sources */,
 				A10000290010EEE200F7E839 /* TranscriptionServing.swift in Sources */,
 				A100002B0010EEE200F7E839 /* SpeechTranscriptionService.swift in Sources */,
@@ -486,6 +504,8 @@
 				A10000330010EEE200F7E839 /* OverlayControllerTests.swift in Sources */,
 				A100003F0010EEE200F7E839 /* JournalPipelineTests.swift in Sources */,
 				A10000470010EEE200F7E839 /* MenubarViewModelTests.swift in Sources */,
+				A100004B0010EEE200F7E839 /* TranscriptCleanupTests.swift in Sources */,
+				A10000510010EEE200F7E839 /* AppConfigSnapshotTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

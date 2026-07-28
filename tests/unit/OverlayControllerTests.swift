@@ -44,16 +44,56 @@ final class OverlayControllerTests: XCTestCase {
             pipeline: pipeline,
             menubarViewModel: MenubarViewModel(store: store))
 
+        XCTAssertFalse(environment.isDictating)
         environment.handlePress()
+        XCTAssertTrue(environment.isDictating)
         await waitUntil { startGate.hasPendingStart }
         environment.handleRelease()
         XCTAssertEqual(controller.phase, .processing)
+        XCTAssertTrue(environment.isDictating)
 
         startGate.failStart()
         await waitUntil { controller.phase == .hidden }
+        XCTAssertFalse(environment.isDictating)
 
         environment.handlePress()
         XCTAssertEqual(controller.phase, .recording)
+        XCTAssertTrue(environment.isDictating)
+        environment.stop()
+        XCTAssertFalse(environment.isDictating)
+    }
+
+    func testIsDictatingNoOpWhenAlreadyRecordingOrNotRecording() async throws {
+        let startGate = RecordingStartGate()
+        let recorder = AudioRecorder(
+            controller: StubAudioRecorderController(),
+            ensureMicrophonePermission: { try await startGate.wait() })
+        let controller = OverlayController(schedule: { _, _ in })
+        let store = try JournalStore(container: ModelContainerFactory.makeInMemory())
+        let environment = AppEnvironment(
+            recorder: recorder,
+            hotkeyMonitor: HotkeyMonitor(),
+            overlayController: controller,
+            overlayPanel: FloatingOverlayPanel(),
+            pipeline: JournalPipeline(
+                transcription: TranscriptionRouter(),
+                ollama: OllamaClient(),
+                store: store),
+            menubarViewModel: MenubarViewModel(store: store))
+
+        environment.handleRelease()
+        XCTAssertFalse(environment.isDictating)
+
+        environment.handlePress()
+        XCTAssertTrue(environment.isDictating)
+        await waitUntil { startGate.hasPendingStart }
+
+        environment.handlePress()
+        XCTAssertTrue(environment.isDictating)
+        XCTAssertEqual(controller.phase, .recording)
+
+        startGate.failStart()
+        await waitUntil { !environment.isDictating }
         environment.stop()
     }
 

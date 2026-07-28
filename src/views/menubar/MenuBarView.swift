@@ -2,6 +2,8 @@ import SwiftUI
 
 struct MenuBarView: View {
     @ObservedObject var viewModel: MenubarViewModel
+    @ObservedObject var environment: AppEnvironment
+    @State private var showingSettings = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -36,27 +38,55 @@ struct MenuBarView: View {
                 }
                 .frame(maxHeight: 320)
             }
+
+            Divider()
+            footer
         }
         .padding(16)
         .frame(width: 380)
         .onAppear(perform: reload)
+        .sheet(isPresented: $showingSettings) {
+            SettingsView()
+        }
     }
 
     private var header: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("StateOfMind")
-                    .font(.title2.bold())
-                Text("Hold fn to journal")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 2) {
+            Text("StateOfMind")
+                .font(.title2.bold())
+            Text("Hold fn to journal")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button(environment.isDictating ? "Stop Dictation" : "Start Dictation") {
+                if environment.isDictating {
+                    environment.handleRelease()
+                } else {
+                    environment.handlePress()
+                }
             }
-            Spacer()
+            .buttonStyle(.borderless)
+
+            Text("Hold fn (Globe)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Button("Settings…") {
+                showingSettings = true
+            }
+            .buttonStyle(.borderless)
+
             Button("Quit") {
                 NSApplication.shared.terminate(nil)
             }
             .buttonStyle(.borderless)
+            .keyboardShortcut("q", modifiers: .command)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var stats: some View {

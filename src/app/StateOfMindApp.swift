@@ -15,7 +15,9 @@ struct StateOfMindApp: App {
 
     var body: some Scene {
         MenuBarExtra(isInserted: $isMenuBarExtraInserted) {
-            MenuBarView(viewModel: environment.menubarViewModel)
+            MenuBarView(
+                viewModel: environment.menubarViewModel,
+                environment: environment)
         } label: {
             Label("SoM", systemImage: "brain.head.profile")
         }

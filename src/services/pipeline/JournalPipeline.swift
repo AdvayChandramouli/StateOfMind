@@ -24,11 +24,14 @@ final class JournalPipeline {
     func process(audioURL: URL, durationSeconds: TimeInterval) async throws -> JournalEntry {
         let rawTranscript = try await transcription.transcribe(audioURL: audioURL)
         let analysis = try await ollama.analyze(rawTranscript: rawTranscript)
+        let cleanedTranscript = TranscriptCleanup.reconcile(
+            raw: rawTranscript,
+            llmCleaned: analysis.cleanedText)
         let entry = JournalEntry(
             id: UUID().uuidString,
             timestamp: Date(),
             rawTranscript: rawTranscript,
-            cleanedTranscript: analysis.cleanedText,
+            cleanedTranscript: cleanedTranscript,
             sentimentScore: analysis.sentimentScore,
             thematicTags: analysis.thematicTags,
             audioDurationSeconds: durationSeconds,
