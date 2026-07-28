@@ -2,9 +2,9 @@ import Foundation
 import Speech
 
 struct SpeechTranscriptionService: TranscriptionServing {
-    private let ensureSpeechAuthorization: () async throws -> Void
+    private let ensureSpeechAuthorization: @Sendable () async throws -> Void
 
-    init(ensureSpeechAuthorization: (() async throws -> Void)? = nil) {
+    init(ensureSpeechAuthorization: (@Sendable () async throws -> Void)? = nil) {
         self.ensureSpeechAuthorization = ensureSpeechAuthorization ?? { try await Self.ensureSpeechAuthorization() }
     }
 

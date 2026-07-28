@@ -1,11 +1,12 @@
 import Foundation
 
-protocol OllamaAnalyzing {
+protocol OllamaAnalyzing: Sendable {
     func analyze(rawTranscript: String) async throws -> OllamaAnalysis
 }
 
 extension OllamaClient: OllamaAnalyzing {}
 
+@MainActor
 final class JournalPipeline {
     private let transcription: any TranscriptionServing
     private let ollama: any OllamaAnalyzing

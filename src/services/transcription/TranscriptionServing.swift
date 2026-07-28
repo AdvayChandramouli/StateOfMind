@@ -8,6 +8,6 @@ enum TranscriptionError: Error, Equatable {
     case emptyTranscript
 }
 
-protocol TranscriptionServing {
+protocol TranscriptionServing: Sendable {
     func transcribe(audioURL: URL) async throws -> String
 }

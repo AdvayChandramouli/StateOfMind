@@ -1,8 +1,8 @@
 import XCTest
 @testable import StateOfMind
 
+@MainActor
 final class AppShellSmokeTests: XCTestCase {
-    @MainActor
     func testMenuBarViewRendersTitle() throws {
         // #region agent log
         agentDebugLog("H1,H2,H3,H4", "AppShellSmokeTests.swift:testMenuBarViewRendersTitle", "entered sync smoke test")

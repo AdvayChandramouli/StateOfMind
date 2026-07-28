@@ -2,6 +2,7 @@ import SwiftData
 import XCTest
 @testable import StateOfMind
 
+@MainActor
 final class JournalPipelineTests: XCTestCase {
     private var container: ModelContainer!
     private var store: JournalStore!
