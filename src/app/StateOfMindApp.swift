@@ -8,9 +8,13 @@ struct StateOfMindApp: App {
 
     init() {
         NSApplication.shared.setActivationPolicy(.accessory)
-        let environment = AppEnvironment()
-        _environment = StateObject(wrappedValue: environment)
-        environment.start()
+        let prefs = AppPreferences()
+        let env = AppEnvironment(prefs: prefs)
+        _environment = StateObject(wrappedValue: env)
+        env.start()
+        if !prefs.hasCompletedOnboarding {
+            OnboardingWindowController.shared.show(prefs: prefs)
+        }
     }
 
     var body: some Scene {
@@ -19,7 +23,8 @@ struct StateOfMindApp: App {
                 viewModel: environment.menubarViewModel,
                 environment: environment)
         } label: {
-            Label("SoM", systemImage: "brain.head.profile")
+            Image(systemName: "brain.head.profile")
+                .accessibilityLabel("StateOfMind")
         }
         .menuBarExtraStyle(.window)
     }

@@ -1,12 +1,10 @@
 import SwiftUI
 
 struct SettingsView: View {
-    let config: AppConfigSnapshot
+    @ObservedObject var prefs: AppPreferences
+    var onShowWalkthrough: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
-
-    init(config: AppConfigSnapshot = AppConfigSnapshot()) {
-        self.config = config
-    }
+    @State private var showSavedFeedback = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -14,8 +12,17 @@ struct SettingsView: View {
                 Text("Settings")
                     .font(.headline)
                 Spacer()
+                if showSavedFeedback {
+                    Text("Saved")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .transition(.opacity)
+                }
                 Button("Done") {
-                    dismiss()
+                    withAnimation { showSavedFeedback = true }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                        dismiss()
+                    }
                 }
                 .keyboardShortcut(.defaultAction)
             }
@@ -23,30 +30,58 @@ struct SettingsView: View {
 
             Form {
                 Section {
-                    LabeledContent("Hotkey", value: config.hotkeyLabel)
+                    LabeledContent("Hotkey", value: AppConfigSnapshot.hotkeyLabel)
+                        .foregroundStyle(.secondary)
                 }
 
                 Section {
-                    LabeledContent("Whisper binary", value: config.whisperBinDisplay)
-                    LabeledContent("Whisper model", value: config.whisperModelDisplay)
+                    TextField(
+                        "Whisper binary",
+                        text: $prefs.whisperBin,
+                        prompt: Text(whisperBinPrompt))
+                    TextField(
+                        "Whisper model",
+                        text: $prefs.whisperModel,
+                        prompt: Text(whisperModelPrompt))
                 } header: {
                     Text("Speech-to-text")
                 } footer: {
-                    Text("Set STATEOFMIND_WHISPER_BIN and STATEOFMIND_WHISPER_MODEL to use whisper.cpp.")
+                    Text(
+                        "Set STATEOFMIND_WHISPER_BIN / STATEOFMIND_WHISPER_MODEL as env vars to override saved values.")
                 }
 
                 Section {
-                    LabeledContent("Model", value: config.ollamaModel)
-                    LabeledContent("URL", value: config.ollamaURL)
+                    TextField("Model", text: $prefs.ollamaModel, prompt: Text(prefs.resolvedOllamaModel))
+                    TextField("URL", text: $prefs.ollamaURL, prompt: Text(prefs.resolvedOllamaURL))
                 } header: {
                     Text("Ollama")
+                }
+
+                Section {
+                    Button("Show Walkthrough…") {
+                        onShowWalkthrough?()
+                        dismiss()
+                    }
+                    .accessibilityLabel("Show onboarding walkthrough")
                 } footer: {
-                    Text("Editable preferences come later. Values shown are current defaults.")
+                    Text("Drag the menubar icon toward the system status cluster; macOS remembers its position.")
                 }
             }
             .formStyle(.grouped)
         }
         .padding(16)
-        .frame(width: 360, height: 420)
+        .frame(width: 360, height: 500)
+    }
+
+    // MARK: - Private
+
+    private var whisperBinPrompt: String {
+        let resolved = prefs.resolvedWhisperBin
+        return resolved.isEmpty ? AppConfigSnapshot.whisperUnsetDisplay : resolved
+    }
+
+    private var whisperModelPrompt: String {
+        let resolved = prefs.resolvedWhisperModel
+        return resolved.isEmpty ? AppConfigSnapshot.whisperUnsetDisplay : resolved
     }
 }

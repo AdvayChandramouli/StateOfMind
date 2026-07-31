@@ -60,6 +60,26 @@ Launch StateOfMind from the same shell (Xcode scheme → Run → Arguments → E
 2. Select the **StateOfMind** scheme, destination **My Mac**.
 3. Run (`⌘R`). The app appears in the menubar only (`LSUIElement` — no Dock icon).
 
+### Build & run from the terminal (no Xcode IDE required)
+
+Xcode Command Line Tools must be installed (`xcode-select --install`).
+
+```bash
+# Build (Release)
+make build          # or: ./scripts/build.sh build
+
+# Build + launch
+make run            # or: ./scripts/build.sh run
+
+# Unit tests
+make test           # or: ./scripts/build.sh test
+
+# Clean build artifacts
+make clean
+```
+
+`xcpretty` (`gem install xcpretty`) is optional but produces cleaner output.
+
 ### 4. Use the app
 
 1. Grant **Microphone** when prompted (required for recording).
@@ -102,4 +122,4 @@ tests/unit|ui                             # unit + UI tests
 
 ## Docs
 
-Product contracts, schema, and success criteria: [`PRD.md`](PRD.md). Agent-facing architecture: [`.cursor/memory-bank/architecture.md`](.cursor/memory-bank/architecture.md).
+Agent-facing architecture: [`.cursor/memory-bank/architecture.md`](.cursor/memory-bank/architecture.md).

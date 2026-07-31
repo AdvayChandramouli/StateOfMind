@@ -31,6 +31,16 @@ struct AppConfigSnapshot: Equatable {
         ollamaURL = ollamaEndpoint.absoluteString
     }
 
+    /// Constructs a snapshot from live preferences (env overrides still apply via resolved values).
+    @MainActor
+    init(prefs: AppPreferences) {
+        hotkeyLabel = Self.hotkeyLabel
+        whisperBin = Self.nonEmpty(prefs.resolvedWhisperBin)
+        whisperModel = Self.nonEmpty(prefs.resolvedWhisperModel)
+        ollamaModel = prefs.resolvedOllamaModel
+        ollamaURL = prefs.resolvedOllamaURL
+    }
+
     private func displayWhisperValue(_ value: String?) -> String {
         value ?? Self.whisperUnsetDisplay
     }

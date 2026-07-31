@@ -43,9 +43,14 @@
 		A10000450010EEE200F7E839 /* CrisisBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000440010EEE200F7E839 /* CrisisBannerView.swift */; };
 		A10000470010EEE200F7E839 /* MenubarViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000460010EEE200F7E839 /* MenubarViewModelTests.swift */; };
 		A10000510010EEE200F7E839 /* AppConfigSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000500010EEE200F7E839 /* AppConfigSnapshotTests.swift */; };
+		A10000590010EEE200F7E839 /* AppPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000580010EEE200F7E839 /* AppPreferencesTests.swift */; };
+		A100005B0010EEE200F7E839 /* OnboardingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100005A0010EEE200F7E839 /* OnboardingTests.swift */; };
 		A10000130010EEE200F7E839 /* JournalEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000120010EEE200F7E839 /* JournalEntry.swift */; };
 		A10000150010EEE200F7E839 /* ModelContainerFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000140010EEE200F7E839 /* ModelContainerFactory.swift */; };
 		A10000170010EEE200F7E839 /* JournalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000160010EEE200F7E839 /* JournalStore.swift */; };
+		A10000530010EEE200F7E839 /* AppPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000520010EEE200F7E839 /* AppPreferences.swift */; };
+		A10000550010EEE200F7E839 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000540010EEE200F7E839 /* OnboardingView.swift */; };
+		A10000570010EEE200F7E839 /* OnboardingWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000560010EEE200F7E839 /* OnboardingWindowController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -105,6 +110,11 @@
 		A10000440010EEE200F7E839 /* CrisisBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CrisisBannerView.swift; path = src/views/menubar/CrisisBannerView.swift; sourceTree = "<group>"; };
 		A10000460010EEE200F7E839 /* MenubarViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MenubarViewModelTests.swift; path = tests/unit/MenubarViewModelTests.swift; sourceTree = "<group>"; };
 		A10000500010EEE200F7E839 /* AppConfigSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppConfigSnapshotTests.swift; path = tests/unit/AppConfigSnapshotTests.swift; sourceTree = "<group>"; };
+		A10000580010EEE200F7E839 /* AppPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppPreferencesTests.swift; path = tests/unit/AppPreferencesTests.swift; sourceTree = "<group>"; };
+		A100005A0010EEE200F7E839 /* OnboardingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingTests.swift; path = tests/unit/OnboardingTests.swift; sourceTree = "<group>"; };
+		A10000520010EEE200F7E839 /* AppPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppPreferences.swift; path = src/app/AppPreferences.swift; sourceTree = "<group>"; };
+		A10000540010EEE200F7E839 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingView.swift; path = src/views/onboarding/OnboardingView.swift; sourceTree = "<group>"; };
+		A10000560010EEE200F7E839 /* OnboardingWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingWindowController.swift; path = src/views/onboarding/OnboardingWindowController.swift; sourceTree = "<group>"; };
 		D086D2A23010EEE200F7E839 /* StateOfMind.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StateOfMind.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D086D2B13010EEE300F7E839 /* StateOfMindTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StateOfMindTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D086D2BB3010EEE300F7E839 /* StateOfMindUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StateOfMindUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -162,6 +172,7 @@
 				A10000040010EEE200F7E839 /* StateOfMindApp.swift */,
 				A100003A0010EEE200F7E839 /* AppEnvironment.swift */,
 				A100004C0010EEE200F7E839 /* AppConfigSnapshot.swift */,
+				A10000520010EEE200F7E839 /* AppPreferences.swift */,
 			);
 			name = app;
 			sourceTree = "<group>";
@@ -247,8 +258,18 @@
 			children = (
 				A20000080010EEE200F7E839 /* menubar */,
 				A200000F0010EEE200F7E839 /* overlay */,
+				A20000110010EEE200F7E839 /* onboarding */,
 			);
 			name = views;
+			sourceTree = "<group>";
+		};
+		A20000110010EEE200F7E839 /* onboarding */ = {
+			isa = PBXGroup;
+			children = (
+				A10000540010EEE200F7E839 /* OnboardingView.swift */,
+				A10000560010EEE200F7E839 /* OnboardingWindowController.swift */,
+			);
+			name = onboarding;
 			sourceTree = "<group>";
 		};
 		A20000080010EEE200F7E839 /* menubar */ = {
@@ -304,6 +325,8 @@
 				A10000460010EEE200F7E839 /* MenubarViewModelTests.swift */,
 				A100004A0010EEE200F7E839 /* TranscriptCleanupTests.swift */,
 				A10000500010EEE200F7E839 /* AppConfigSnapshotTests.swift */,
+				A10000580010EEE200F7E839 /* AppPreferencesTests.swift */,
+				A100005A0010EEE200F7E839 /* OnboardingTests.swift */,
 			);
 			name = unit;
 			sourceTree = "<group>";
@@ -487,6 +510,9 @@
 				A10000410010EEE200F7E839 /* MenubarViewModel.swift in Sources */,
 				A10000430010EEE200F7E839 /* EntryRowView.swift in Sources */,
 				A10000450010EEE200F7E839 /* CrisisBannerView.swift in Sources */,
+				A10000530010EEE200F7E839 /* AppPreferences.swift in Sources */,
+				A10000550010EEE200F7E839 /* OnboardingView.swift in Sources */,
+				A10000570010EEE200F7E839 /* OnboardingWindowController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -506,6 +532,8 @@
 				A10000470010EEE200F7E839 /* MenubarViewModelTests.swift in Sources */,
 				A100004B0010EEE200F7E839 /* TranscriptCleanupTests.swift in Sources */,
 				A10000510010EEE200F7E839 /* AppConfigSnapshotTests.swift in Sources */,
+				A10000590010EEE200F7E839 /* AppPreferencesTests.swift in Sources */,
+				A100005B0010EEE200F7E839 /* OnboardingTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

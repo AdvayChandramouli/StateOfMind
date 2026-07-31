@@ -3,6 +3,27 @@ import XCTest
 
 @MainActor
 final class OverlayControllerTests: XCTestCase {
+    func testEnterFailedSetsFailedPhase() {
+        let scheduler = TestOverlayScheduler()
+        let controller = OverlayController(schedule: scheduler.schedule)
+
+        controller.enterFailed("Ollama unreachable")
+
+        XCTAssertEqual(controller.phase, .failed("Ollama unreachable"))
+        XCTAssertEqual(scheduler.delays, [3.0])
+    }
+
+    func testFailedPhaseAutoHidesAfter3Seconds() {
+        let scheduler = TestOverlayScheduler()
+        let controller = OverlayController(schedule: scheduler.schedule)
+
+        controller.enterFailed("Something went wrong")
+        XCTAssertEqual(controller.phase, .failed("Something went wrong"))
+
+        scheduler.runScheduledAction()
+        XCTAssertEqual(controller.phase, .hidden)
+    }
+
     func testCompletePhaseSchedulesDismiss() {
         // #region agent log
         agentDebugLog("H1,H2,H4", "OverlayControllerTests.swift:testCompletePhaseSchedulesDismiss", "entered sync test")

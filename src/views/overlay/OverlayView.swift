@@ -6,6 +6,7 @@ enum OverlayPhase: Equatable {
     case recording
     case processing
     case complete
+    case failed(String)
 }
 
 @MainActor
@@ -42,6 +43,15 @@ final class OverlayController: ObservableObject {
         }
     }
 
+    func enterFailed(_ message: String) {
+        setPhase(.failed(message))
+        let expectedTransitionID = transitionID
+        schedule(3.0) { [weak self] in
+            guard let self, self.transitionID == expectedTransitionID else { return }
+            self.hide()
+        }
+    }
+
     func hide() {
         setPhase(.hidden)
     }
@@ -72,6 +82,7 @@ final class OverlayViewState: ObservableObject {
 
 struct OverlayView: View {
     @ObservedObject var state: OverlayViewState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
@@ -80,8 +91,8 @@ struct OverlayView: View {
                 HStack(spacing: 14) {
                     Circle()
                         .fill(.red)
-                        .frame(width: 10, height: 10)
-                    WaveformView(amplitude: state.amplitude)
+                        .frame(width: 9, height: 9)
+                    WaveformView(amplitude: state.amplitude, reduceMotion: reduceMotion)
                     Text("Recording")
                         .font(.callout.weight(.medium))
                 }
@@ -99,6 +110,13 @@ struct OverlayView: View {
                     Text("Thought saved")
                         .font(.callout.weight(.medium))
                 }
+            case let .failed(message):
+                HStack(spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(.secondary)
+                    Text(message)
+                        .font(.callout.weight(.medium))
+                }
             case .hidden:
                 EmptyView()
             }
@@ -106,17 +124,18 @@ struct OverlayView: View {
         .foregroundStyle(.primary)
         .padding(.horizontal, 20)
         .frame(width: 300, height: 72)
-        .background(.ultraThickMaterial, in: RoundedRectangle(cornerRadius: 18))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 18)
-                .stroke(.white.opacity(0.16), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(.white.opacity(0.12), lineWidth: 0.5)
         }
-        .shadow(color: .black.opacity(0.25), radius: 16, y: 8)
+        .shadow(color: .black.opacity(0.2), radius: 20, y: 10)
     }
 }
 
 private struct WaveformView: View {
     let amplitude: Double
+    let reduceMotion: Bool
     private let multipliers: [Double] = [0.35, 0.65, 1, 0.75, 0.45, 0.85, 0.55]
 
     var body: some View {
@@ -128,6 +147,6 @@ private struct WaveformView: View {
             }
         }
         .frame(width: 42, height: 32)
-        .animation(.easeOut(duration: 0.08), value: amplitude)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: amplitude)
     }
 }
