@@ -25,3 +25,7 @@ GoogleService-Info.plist
 docs/
 PRD.md
 .cursor/
+
+# Superpowers brainstorm sessions
+.superpowers/
+build/
