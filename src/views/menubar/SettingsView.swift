@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var prefs: AppPreferences
     var onShowWalkthrough: (() -> Void)?
+    var onDone: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @State private var showSavedFeedback = false
 
@@ -21,7 +22,7 @@ struct SettingsView: View {
                 Button("Done") {
                     withAnimation { showSavedFeedback = true }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                        dismiss()
+                        finish()
                     }
                 }
                 .keyboardShortcut(.defaultAction)
@@ -60,7 +61,6 @@ struct SettingsView: View {
                 Section {
                     Button("Show Walkthrough…") {
                         onShowWalkthrough?()
-                        dismiss()
                     }
                     .accessibilityLabel("Show onboarding walkthrough")
                 } footer: {
@@ -74,6 +74,14 @@ struct SettingsView: View {
     }
 
     // MARK: - Private
+
+    private func finish() {
+        if let onDone {
+            onDone()
+        } else {
+            dismiss()
+        }
+    }
 
     private var whisperBinPrompt: String {
         let resolved = prefs.resolvedWhisperBin
