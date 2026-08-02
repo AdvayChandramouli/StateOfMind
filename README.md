@@ -1,125 +1,92 @@
 # StateOfMind
 
-Local, voice-first mental health journaling for macOS — a menubar PoC that stays on-device.
+[![Platform](https://img.shields.io/badge/platform-macOS%2014%2B-black?logo=apple&logoColor=white)](https://www.apple.com/macos/)
+[![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-ready-black?logo=apple&logoColor=white)](https://support.apple.com/en-us/HT211814)
+[![Swift](https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white)](https://swift.org)
+[![License](https://img.shields.io/github/license/AdvayChandramouli/StateOfMind)](https://github.com/AdvayChandramouli/StateOfMind)
 
-Hold a global hotkey to speak. Audio is transcribed, cleaned and tagged by a local LLM, then stored with SwiftData. No cloud, no auth, no Dock icon.
+**Hold a key. Speak. Done.** A menubar journal that turns voice into structured reflections — transcribed, cleaned, and tagged entirely on your Mac.
+
+No cloud. No account. No Dock icon. Just a quiet brain icon in the menu bar and a floating overlay when you’re thinking out loud.
+
+## Why it exists
+
+Most journaling apps ask you to *write*. StateOfMind asks you to *talk* — then gets out of the way. Push-to-talk capture, local speech-to-text, and a local LLM turn a few seconds of speech into a cleaned entry with sentiment and themes. Your data stays in SwiftData on disk.
+
+Built as a privacy-first macOS PoC: native SwiftUI, menubar-native UX, and an on-device pipeline you can audit end to end.
+
+## What you get
+
+- **Push-to-talk journaling** — Hold `fn` (Globe), speak, release. That’s the whole loop.
+- **Living feedback** — A bottom-center overlay shows recording → refining → saved (or a clear error), with availability-gated glass on macOS 26 and material fallback on earlier systems.
+- **On-device AI** — Whisper when configured, Apple Speech as fallback, Ollama for cleanup and tags (`llama3.2` by default).
+- **Menubar dashboard** — Contained ~340pt feed with streak, word count, wrapping theme tags, and a reserved error slot that doesn’t reflow the panel.
+- **Settings window** — Editable Whisper/Ollama prefs in a real `NSWindow` (not a clipped menubar sheet); walkthrough reopenable from there.
+- **Calm accents** — Teal / pink / blue tokens for subtle UI tint; deeper system `AccentColor` for prominent controls. One-tone app icon ships in the asset catalog.
+- **Safety cue** — A 988 banner when high-risk signals show up in the last 24 hours.
+- **First-run walkthrough** — Permissions and how-to with glass cards; reopenable from Settings.
 
 ## How it works
 
 ```
-Hotkey (hold) → AVFoundation capture → Whisper STT (Speech fallback) → Ollama cleanup/tags → SwiftData
-                      ↘ floating overlay ↗                              ↘ menubar dashboard ↗
+Hold fn → record → Whisper / Speech → Ollama (clean + tags) → SwiftData
+                 ↘ floating overlay ↗              ↘ menubar feed ↗
 ```
 
-## PoC features
-
-| Piece | Behavior |
-| --- | --- |
-| Push-to-talk | Default `fn` (Globe); hold to record, release to process |
-| Floating overlay | Bottom-center waveform → processing → auto-dismiss (1.5s) |
-| Local AI | Whisper (optional) + macOS Speech fallback + Ollama (`llama3.2` default) |
-| Storage | SwiftData at `~/Library/Application Support/StateOfMind/stateofmind.store` |
-| Menubar | Streak, today's word count, entry feed with theme tags |
-| Safety | 988 banner when high-risk tags appear in the last 24h |
+Everything runs locally. The only routine network call is to Ollama on `127.0.0.1`.
 
 ## Requirements
 
-- macOS 14.0+ (Sonoma or later)
-- Xcode 15+ to build
-- [Ollama](https://ollama.com) listening on `http://localhost:11434`
-- Microphone access (TCC prompt on first recording)
-- Speech Recognition access (TCC prompt when Speech fallback runs)
+| Need | Detail |
+| --- | --- |
+| Platform | macOS 14+ (Sonoma or later), Apple Silicon recommended |
+| Build | Xcode 16+ (project `objectVersion` 77) |
+| Language | Swift 5 |
+| Local LLM | [Ollama](https://ollama.com) on `http://127.0.0.1:11434` |
+| Permissions | Microphone; Accessibility (for global `fn`); Speech Recognition if Whisper isn’t set |
 
 ## Quick start
 
-### 1. Ollama
+**1. Start Ollama**
 
 ```bash
-ollama serve          # if not already running
-ollama pull llama3.2  # default model in OllamaClient; mistral also works
+ollama serve
+ollama pull llama3.2
 ```
 
-Verify: `curl http://localhost:11434/api/tags` lists your model.
-
-### 2. Optional Whisper (recommended for fully local STT)
-
-Without Whisper env vars, the app falls back to Apple's Speech framework.
-
-Build [whisper.cpp](https://github.com/ggerganov/whisper.cpp) and download a `ggml-*.bin` model, then set:
+**2. (Optional) Point at Whisper** for fully local STT — otherwise Apple Speech is used:
 
 ```bash
-export STATEOFMIND_WHISPER_BIN="/path/to/whisper-cli"   # or main binary name
+export STATEOFMIND_WHISPER_BIN="/path/to/whisper-cli"
 export STATEOFMIND_WHISPER_MODEL="/path/to/ggml-base.en.bin"
 ```
 
-Launch StateOfMind from the same shell (Xcode scheme → Run → Arguments → Environment Variables) or add these to your login shell profile.
+You can also set these in the in-app Settings window (env vars still win when set).
 
-### 3. Build and run
-
-1. Open `StateOfMind.xcodeproj` in Xcode.
-2. Select the **StateOfMind** scheme, destination **My Mac**.
-3. Run (`⌘R`). The app appears in the menubar only (`LSUIElement` — no Dock icon).
-
-### Build & run from the terminal (no Xcode IDE required)
-
-Xcode Command Line Tools must be installed (`xcode-select --install`).
+**3. Build and run**
 
 ```bash
-# Build (Release)
-make build          # or: ./scripts/build.sh build
-
-# Build + launch
-make run            # or: ./scripts/build.sh run
-
-# Unit tests
-make test           # or: ./scripts/build.sh test
-
-# Clean build artifacts
-make clean
+# Xcode: open StateOfMind.xcodeproj → scheme StateOfMind → My Mac → ⌘R
+make run    # or: make build / make test / make clean
 ```
 
-`xcpretty` (`gem install xcpretty`) is optional but produces cleaner output.
+If `xcpretty` is missing, `make` still prints full `xcodebuild` output. Prefer direct `xcodebuild` when debugging builds.
 
-### 4. Use the app
+The app lives in the menubar only (`LSUIElement`). Hold **`fn`**, speak, release — then open the brain icon to see today’s entries. Use **Settings…** for Whisper/Ollama paths and to reopen the walkthrough.
 
-1. Grant **Microphone** when prompted (required for recording).
-2. Grant **Speech Recognition** if Whisper is unavailable (System Settings → Privacy & Security → Speech Recognition).
-3. Hold **`fn`** (Globe on newer keyboards) — overlay shows recording waveform.
-4. Release — overlay switches to "Refining thought...", then "Thought saved" and dismisses.
-5. Click the menubar brain icon to see today's entries, streak, and word count.
+> Grant **Accessibility** (and Input Monitoring if prompted) so `fn` works while other apps are focused.
 
-**Note:** Push-to-talk watches the fn/Globe key via `NSEvent` monitors. Grant **Privacy & Security → Accessibility** (and Input Monitoring if prompted) so the key is detected while other apps are focused.
-
-### 5. Data location
-
-Journal entries persist at:
+## Project layout
 
 ```
-~/Library/Application Support/StateOfMind/stateofmind.store
-```
-
-SwiftData manages the on-disk store; unit tests use an in-memory container.
-
-## Run tests
-
-```bash
-xcodebuild test -project StateOfMind.xcodeproj -scheme StateOfMind \
-  -destination 'platform=macOS' -only-testing:StateOfMindTests
-```
-
-UI tests (`StateOfMindUITests`) are smoke-only launch checks.
-
-## Out of scope (PoC)
-
-Cloud sync, auth, multi-day trend reports, hotkey settings UI, full-window app.
-
-## Layout
-
-```
-src/app|models|services|views|resources   # app sources
+src/app|models|services|views|resources   # app sources (theme helpers under views/theme)
 tests/unit|ui                             # unit + UI tests
 ```
 
 ## Docs
 
-Agent-facing architecture: [`.cursor/memory-bank/architecture.md`](.cursor/memory-bank/architecture.md).
+Architecture notes for contributors: [`.cursor/memory-bank/architecture.md`](.cursor/memory-bank/architecture.md).
+
+## Out of scope (PoC)
+
+Cloud sync, accounts, multi-day analytics, remappable hotkeys, and a full-window app shell — intentionally deferred.
