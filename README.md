@@ -109,10 +109,6 @@ src/app|models|services|views|resources   # app sources (theme helpers under vie
 tests/unit|ui                             # unit + UI tests
 ```
 
-## Docs
-
-Architecture notes for contributors: [`.cursor/memory-bank/architecture.md`](.cursor/memory-bank/architecture.md).
-
 ## Out of scope (PoC)
 
 Cloud sync, accounts, multi-day analytics, remappable hotkeys, and a full-window app shell — intentionally deferred.
