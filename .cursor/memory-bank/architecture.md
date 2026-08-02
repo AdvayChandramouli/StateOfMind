@@ -115,7 +115,7 @@ tests/ui/           launch smoke tests
 
 ### Visual identity
 
-- AppIcon: one-tone master `src/resources/icons/app-icon-source.svg` rasterized into all 10 mac `AppIcon.appiconset` slots.
+- AppIcon: one-tone master `src/resources/icons/app-icon-source.svg` rasterized into all 10 mac `AppIcon.appiconset` slots (use `qlmanage -t` — ImageMagick’s internal SVG renderer produces black frames for this file). UI surfaces (menubar label, onboarding welcome) use `AppLogo` imageset from the same art.
 - Accents: `CalmTeal` `#82C4C3`, `CalmPink` `#F3D0D7`, `CalmBlue` `#9BBEC8` (dark variants in catalog).
 - System `AccentColor`: deeper teal `#4A9B99` / `#6BB5B3` (not exact CalmTeal).
 - Glass API: **`.glassEffect(_:in:)`** only — never `.glassBackgroundEffect()`. `containerBackground` (macOS 15) is unrelated to Liquid Glass.
@@ -180,7 +180,7 @@ tests/ui/           launch smoke tests
 4. **Ollama via `127.0.0.1`** — avoids IPv6 `::1` refused when `localhost` prefers IPv6.
 5. **App Sandbox off** — required for `Process` + whisper paths and local Ollama in PoC.
 6. **AppPreferences owns prefs** — single source of truth; env vars override at read time; pipeline rebuilt per cycle.
-7. **Icon-only MenuBarExtra** — drops "SoM" text; uses `brain.head.profile` only; user drags toward status cluster.
+7. **Icon-only MenuBarExtra** — uses `AppLogo` asset (approved head+lotus mark), not SF Symbol; user drags toward status cluster.
 8. **OnboardingWindowController singleton** — one window at a time; show/reopen idempotent.
 9. **Settings via NSWindow** — MenuBarExtra sheets clip and break TextField first-responder; mirror onboarding controller.
 10. **Availability-gated Liquid Glass** — macOS 26 `.glassEffect`; material fallback on 14/15; no glass-on-glass menubar pills on 26+.

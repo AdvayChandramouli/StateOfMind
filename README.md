@@ -7,7 +7,7 @@
 
 **Hold a key. Speak. Done.** A menubar journal that turns voice into structured reflections — transcribed, cleaned, and tagged entirely on your Mac.
 
-No cloud. No account. No Dock icon. Just a quiet brain icon in the menu bar and a floating overlay when you’re thinking out loud.
+No cloud. No account. No Dock icon. Just a quiet head-and-lotus mark in the menu bar and a floating overlay when you’re thinking out loud.
 
 ## Why it exists
 
@@ -72,7 +72,7 @@ make run    # or: make build / make test / make clean
 
 If `xcpretty` is missing, `make` still prints full `xcodebuild` output. Prefer direct `xcodebuild` when debugging builds.
 
-The app lives in the menubar only (`LSUIElement`). Hold **`fn`**, speak, release — then open the brain icon to see today’s entries. Use **Settings…** for Whisper/Ollama paths and to reopen the walkthrough.
+The app lives in the menubar only (`LSUIElement`). Hold **`fn`**, speak, release — then open the menubar icon to see today’s entries. Use **Settings…** for Whisper/Ollama paths and to reopen the walkthrough.
 
 > Grant **Accessibility** (and Input Monitoring if prompted) so `fn` works while other apps are focused.
 
