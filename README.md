@@ -28,12 +28,38 @@ Built as a privacy-first macOS PoC: native SwiftUI, menubar-native UX, and an on
 
 ## How it works
 
-```
-Hold fn → record → Whisper / Speech → Ollama (clean + tags) → SwiftData
-                 ↘ floating overlay ↗              ↘ menubar feed ↗
-```
-
 Everything runs locally. The only routine network call is to Ollama on `127.0.0.1`.
+
+```mermaid
+flowchart TD
+    A[Hold fn / Globe] --> B[HotkeyMonitor]
+    B --> C[AppEnvironment]
+    C --> D[Overlay: Recording]
+    C --> E[AudioRecorder → temp .caf]
+
+    A2[Release fn] --> C
+    C --> F[Overlay: Processing]
+    C --> G[Stop recording]
+
+    G --> H[TranscriptionRouter]
+    H -->|configured| I[Whisper CLI]
+    H -->|fallback| J[Apple Speech]
+    I --> K[raw transcript]
+    J --> K
+
+    K --> L[OllamaClient.analyze]
+    L --> M[cleaned text · sentiment · tags · risk]
+    M --> N[TranscriptCleanup.reconcile]
+    N --> O[JournalEntry]
+    O --> P[(SwiftData / JournalStore)]
+
+    P --> Q[MenubarViewModel.reload]
+    Q --> R[Menubar feed · streak · words · 988 banner]
+    Q --> S[Overlay: Thought saved]
+    S --> T[Auto-hide]
+
+    C -.->|error| U[Overlay: Failed + menubar notice]
+```
 
 ## Requirements
 
