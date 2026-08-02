@@ -51,6 +51,8 @@
 		A10000530010EEE200F7E839 /* AppPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000520010EEE200F7E839 /* AppPreferences.swift */; };
 		A10000550010EEE200F7E839 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000540010EEE200F7E839 /* OnboardingView.swift */; };
 		A10000570010EEE200F7E839 /* OnboardingWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000560010EEE200F7E839 /* OnboardingWindowController.swift */; };
+		A10000610010EEE200F7E839 /* CalmPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000600010EEE200F7E839 /* CalmPalette.swift */; };
+		A10000690010EEE200F7E839 /* CalmPaletteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000680010EEE200F7E839 /* CalmPaletteTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -115,6 +117,8 @@
 		A10000520010EEE200F7E839 /* AppPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppPreferences.swift; path = src/app/AppPreferences.swift; sourceTree = "<group>"; };
 		A10000540010EEE200F7E839 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingView.swift; path = src/views/onboarding/OnboardingView.swift; sourceTree = "<group>"; };
 		A10000560010EEE200F7E839 /* OnboardingWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingWindowController.swift; path = src/views/onboarding/OnboardingWindowController.swift; sourceTree = "<group>"; };
+		A10000600010EEE200F7E839 /* CalmPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalmPalette.swift; path = src/views/theme/CalmPalette.swift; sourceTree = "<group>"; };
+		A10000680010EEE200F7E839 /* CalmPaletteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalmPaletteTests.swift; path = tests/unit/CalmPaletteTests.swift; sourceTree = "<group>"; };
 		D086D2A23010EEE200F7E839 /* StateOfMind.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StateOfMind.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D086D2B13010EEE300F7E839 /* StateOfMindTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StateOfMindTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D086D2BB3010EEE300F7E839 /* StateOfMindUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StateOfMindUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -259,8 +263,17 @@
 				A20000080010EEE200F7E839 /* menubar */,
 				A200000F0010EEE200F7E839 /* overlay */,
 				A20000110010EEE200F7E839 /* onboarding */,
+				A20000120010EEE200F7E839 /* theme */,
 			);
 			name = views;
+			sourceTree = "<group>";
+		};
+		A20000120010EEE200F7E839 /* theme */ = {
+			isa = PBXGroup;
+			children = (
+				A10000600010EEE200F7E839 /* CalmPalette.swift */,
+			);
+			name = theme;
 			sourceTree = "<group>";
 		};
 		A20000110010EEE200F7E839 /* onboarding */ = {
@@ -327,6 +340,7 @@
 				A10000500010EEE200F7E839 /* AppConfigSnapshotTests.swift */,
 				A10000580010EEE200F7E839 /* AppPreferencesTests.swift */,
 				A100005A0010EEE200F7E839 /* OnboardingTests.swift */,
+				A10000680010EEE200F7E839 /* CalmPaletteTests.swift */,
 			);
 			name = unit;
 			sourceTree = "<group>";
@@ -513,6 +527,7 @@
 				A10000530010EEE200F7E839 /* AppPreferences.swift in Sources */,
 				A10000550010EEE200F7E839 /* OnboardingView.swift in Sources */,
 				A10000570010EEE200F7E839 /* OnboardingWindowController.swift in Sources */,
+				A10000610010EEE200F7E839 /* CalmPalette.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -534,6 +549,7 @@
 				A10000510010EEE200F7E839 /* AppConfigSnapshotTests.swift in Sources */,
 				A10000590010EEE200F7E839 /* AppPreferencesTests.swift in Sources */,
 				A100005B0010EEE200F7E839 /* OnboardingTests.swift in Sources */,
+				A10000690010EEE200F7E839 /* CalmPaletteTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
