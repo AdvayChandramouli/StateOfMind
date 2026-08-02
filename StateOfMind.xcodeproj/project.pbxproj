@@ -52,6 +52,7 @@
 		A10000550010EEE200F7E839 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000540010EEE200F7E839 /* OnboardingView.swift */; };
 		A10000570010EEE200F7E839 /* OnboardingWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000560010EEE200F7E839 /* OnboardingWindowController.swift */; };
 		A10000610010EEE200F7E839 /* CalmPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000600010EEE200F7E839 /* CalmPalette.swift */; };
+		A10000650010EEE200F7E839 /* WrappingHStack.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000640010EEE200F7E839 /* WrappingHStack.swift */; };
 		A10000670010EEE200F7E839 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000660010EEE200F7E839 /* SettingsWindowController.swift */; };
 		A10000690010EEE200F7E839 /* CalmPaletteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000680010EEE200F7E839 /* CalmPaletteTests.swift */; };
 		A100006B0010EEE200F7E839 /* SettingsWindowControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100006A0010EEE200F7E839 /* SettingsWindowControllerTests.swift */; };
@@ -120,6 +121,7 @@
 		A10000540010EEE200F7E839 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingView.swift; path = src/views/onboarding/OnboardingView.swift; sourceTree = "<group>"; };
 		A10000560010EEE200F7E839 /* OnboardingWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OnboardingWindowController.swift; path = src/views/onboarding/OnboardingWindowController.swift; sourceTree = "<group>"; };
 		A10000600010EEE200F7E839 /* CalmPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalmPalette.swift; path = src/views/theme/CalmPalette.swift; sourceTree = "<group>"; };
+		A10000640010EEE200F7E839 /* WrappingHStack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WrappingHStack.swift; path = src/views/theme/WrappingHStack.swift; sourceTree = "<group>"; };
 		A10000660010EEE200F7E839 /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SettingsWindowController.swift; path = src/views/menubar/SettingsWindowController.swift; sourceTree = "<group>"; };
 		A10000680010EEE200F7E839 /* CalmPaletteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalmPaletteTests.swift; path = tests/unit/CalmPaletteTests.swift; sourceTree = "<group>"; };
 		A100006A0010EEE200F7E839 /* SettingsWindowControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SettingsWindowControllerTests.swift; path = tests/unit/SettingsWindowControllerTests.swift; sourceTree = "<group>"; };
@@ -276,6 +278,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000600010EEE200F7E839 /* CalmPalette.swift */,
+				A10000640010EEE200F7E839 /* WrappingHStack.swift */,
 			);
 			name = theme;
 			sourceTree = "<group>";
@@ -534,6 +537,7 @@
 				A10000550010EEE200F7E839 /* OnboardingView.swift in Sources */,
 				A10000570010EEE200F7E839 /* OnboardingWindowController.swift in Sources */,
 				A10000610010EEE200F7E839 /* CalmPalette.swift in Sources */,
+				A10000650010EEE200F7E839 /* WrappingHStack.swift in Sources */,
 				A10000670010EEE200F7E839 /* SettingsWindowController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

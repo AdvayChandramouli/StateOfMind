@@ -11,16 +11,20 @@ struct EntryRowView: View {
 
             Text(entry.cleanedTranscript)
                 .font(.body)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(3)
+                .truncationMode(.tail)
 
             if !entry.thematicTags.isEmpty {
-                HStack(spacing: 6) {
+                WrappingHStack(spacing: 6, lineSpacing: 6) {
                     ForEach(entry.thematicTags, id: \.self) { tag in
                         Text(tag)
                             .font(.caption2.weight(.medium))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
                             .background(.quaternary, in: Capsule())
+                            .frame(maxWidth: 160, alignment: .leading)
                     }
                 }
             }
