@@ -104,12 +104,10 @@ struct OnboardingView: View {
 private struct WelcomePage: View {
     var body: some View {
         VStack(spacing: 20) {
-            Image("AppLogo")
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(width: 72, height: 72)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .accessibilityHidden(true)
+            Image(systemName: "brain.head.profile")
+                .font(.system(size: 56, weight: .light))
+                .foregroundStyle(.tint)
+                .symbolRenderingMode(.hierarchical)
 
             VStack(spacing: 8) {
                 Text("StateOfMind")

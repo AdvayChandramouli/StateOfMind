@@ -23,10 +23,7 @@ struct StateOfMindApp: App {
                 viewModel: environment.menubarViewModel,
                 environment: environment)
         } label: {
-            Image("AppLogo")
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(width: 18, height: 18)
+            Image(systemName: "brain.head.profile")
                 .accessibilityLabel("StateOfMind")
         }
         .menuBarExtraStyle(.window)
