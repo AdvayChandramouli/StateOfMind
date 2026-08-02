@@ -80,7 +80,7 @@ struct MenuBarView: View {
                         environment.handlePress()
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .modifier(DictationButtonStyle())
                 .controlSize(.small)
                 .accessibilityLabel(environment.isDictating ? "Stop dictation" : "Start dictation")
 
@@ -170,6 +170,16 @@ private struct StatPillBackground: ViewModifier {
             content
         } else {
             content.background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+    }
+}
+
+private struct DictationButtonStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content.buttonStyle(.glassProminent)
+        } else {
+            content.buttonStyle(.borderedProminent)
         }
     }
 }

@@ -124,12 +124,25 @@ struct OverlayView: View {
         .foregroundStyle(.primary)
         .padding(.horizontal, 20)
         .frame(width: 300, height: 72)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(.white.opacity(0.12), lineWidth: 0.5)
-        }
+        .modifier(OverlayCapsuleBackground())
         .shadow(color: .black.opacity(0.2), radius: 20, y: 10)
+    }
+}
+
+private struct OverlayCapsuleBackground: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        if reduceTransparency {
+            content.background(.background, in: shape)
+        } else if #available(macOS 26.0, *) {
+            content.glassEffect(.regular, in: shape)
+        } else {
+            content
+                .background(.ultraThinMaterial, in: shape)
+                .overlay(shape.stroke(Color.primary.opacity(0.12), lineWidth: 0.5))
+        }
     }
 }
 

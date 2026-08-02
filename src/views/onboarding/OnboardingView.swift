@@ -29,7 +29,7 @@ struct OnboardingView: View {
             .padding(.bottom, 24)
         }
         .frame(width: 560, height: 420)
-        .background(.ultraThinMaterial)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     // MARK: - Page content
@@ -81,7 +81,7 @@ struct OnboardingView: View {
                         currentPage = OnboardingPage(rawValue: currentPage.rawValue + 1) ?? .done
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .modifier(OnboardingPrimaryButtonStyle())
             }
         }
         .padding(.horizontal, 32)
@@ -91,7 +91,7 @@ struct OnboardingView: View {
         HStack(spacing: 8) {
             ForEach(OnboardingPage.allCases, id: \.rawValue) { page in
                 Circle()
-                    .fill(page == currentPage ? Color.primary : Color.secondary.opacity(0.3))
+                    .fill(page == currentPage ? CalmPalette.dotActive : CalmPalette.dotInactive)
                     .frame(width: 6, height: 6)
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: currentPage)
             }
@@ -150,6 +150,8 @@ private struct PermissionsPage: View {
                     description: "Needed for global fn/Globe key detection.",
                     settingsURL: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
             }
+            .padding(14)
+            .glassCard(cornerRadius: 14)
             .padding(.horizontal, 32)
 
             Spacer()
@@ -218,6 +220,8 @@ private struct HowToJournalPage: View {
                     icon: "brain.head.profile",
                     text: "The menubar feed updates with today's thoughts.")
             }
+            .padding(14)
+            .glassCard(cornerRadius: 14)
             .padding(.horizontal, 32)
 
             Spacer()
@@ -286,9 +290,19 @@ private struct DonePage: View {
             Button("Get Started") {
                 onComplete()
             }
-            .buttonStyle(.borderedProminent)
+            .modifier(OnboardingPrimaryButtonStyle())
             .controlSize(.large)
         }
         .padding(.bottom, 60)
+    }
+}
+
+private struct OnboardingPrimaryButtonStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content.buttonStyle(.glassProminent)
+        } else {
+            content.buttonStyle(.borderedProminent)
+        }
     }
 }
