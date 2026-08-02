@@ -1,12 +1,16 @@
+import AppKit
 import SwiftUI
 
 struct MenuBarView: View {
     @ObservedObject var viewModel: MenubarViewModel
     @ObservedObject var environment: AppEnvironment
-    @State private var showingSettings = false
+    @Environment(\.dismiss) private var dismiss
+
+    private let panelWidth: CGFloat = 340
+    private let listHeight: CGFloat = 180
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             header
 
             if viewModel.showCrisisBanner {
@@ -19,38 +23,16 @@ struct MenuBarView: View {
             Text("Today")
                 .font(.headline)
 
-            if viewModel.todaysEntries.isEmpty {
-                ContentUnavailableView(
-                    "No entries yet",
-                    systemImage: "waveform",
-                    description: Text("Hold fn to journal"))
-                    .frame(maxWidth: .infinity, minHeight: 150)
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(viewModel.todaysEntries, id: \.id) { entry in
-                            EntryRowView(entry: entry)
-                            if entry.id != viewModel.todaysEntries.last?.id {
-                                Divider()
-                                    .padding(.leading, 0)
-                            }
-                        }
-                    }
-                }
-                .frame(maxHeight: 320)
-            }
+            entryList
 
             Divider()
             footer
         }
-        .padding(16)
-        .frame(width: 380)
+        .padding(12)
+        .frame(width: panelWidth)
+        .frame(maxHeight: 560)
+        .clipped()
         .onAppear(perform: reload)
-        .sheet(isPresented: $showingSettings) {
-            SettingsView(prefs: environment.prefs, onShowWalkthrough: {
-                OnboardingWindowController.shared.show(prefs: environment.prefs)
-            })
-        }
     }
 
     // MARK: - Subviews
@@ -62,6 +44,29 @@ struct MenuBarView: View {
             Text("Hold fn to journal")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var entryList: some View {
+        if viewModel.todaysEntries.isEmpty {
+            ContentUnavailableView(
+                "No entries yet",
+                systemImage: "waveform",
+                description: Text("Hold fn to journal"))
+                .frame(maxWidth: .infinity, minHeight: listHeight, maxHeight: listHeight)
+        } else {
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(viewModel.todaysEntries, id: \.id) { entry in
+                        EntryRowView(entry: entry)
+                        if entry.id != viewModel.todaysEntries.last?.id {
+                            Divider()
+                        }
+                    }
+                }
+            }
+            .frame(minHeight: listHeight, idealHeight: listHeight, maxHeight: listHeight)
         }
     }
 
@@ -82,7 +87,8 @@ struct MenuBarView: View {
                 Spacer()
 
                 Button("Settings…") {
-                    showingSettings = true
+                    dismiss()
+                    SettingsWindowController.shared.show(prefs: environment.prefs)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -99,32 +105,40 @@ struct MenuBarView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            if let errorMessage = environment.lastErrorMessage {
-                HStack(spacing: 6) {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .font(.caption)
-                    Text(errorMessage)
-                        .font(.caption)
-                }
-                .foregroundStyle(.secondary)
-                .transition(.opacity)
+            // Reserved error slot — opacity only, no height animation.
+            HStack(spacing: 6) {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(.caption)
+                Text(environment.lastErrorMessage ?? " ")
+                    .font(.caption)
+                    .lineLimit(2)
             }
+            .foregroundStyle(.secondary)
+            .opacity(environment.lastErrorMessage == nil ? 0 : 1)
+            .accessibilityHidden(environment.lastErrorMessage == nil)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(.easeInOut(duration: 0.2), value: environment.lastErrorMessage)
     }
 
     private var stats: some View {
         HStack(spacing: 12) {
-            stat(value: "\(viewModel.streak)", label: "day streak", icon: "flame.fill")
-            stat(value: "\(viewModel.wordCountToday)", label: "words today", icon: "text.word.spacing")
+            stat(
+                value: "\(viewModel.streak)",
+                label: "day streak",
+                icon: "flame.fill",
+                tint: CalmPalette.streakTint)
+            stat(
+                value: "\(viewModel.wordCountToday)",
+                label: "words today",
+                icon: "text.word.spacing",
+                tint: CalmPalette.wordsTint)
         }
     }
 
-    private func stat(value: String, label: String, icon: String) -> some View {
+    private func stat(value: String, label: String, icon: String, tint: Color) -> some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
-                .foregroundStyle(.tint)
+                .foregroundStyle(tint)
             VStack(alignment: .leading, spacing: 0) {
                 Text(value)
                     .font(.headline.monospacedDigit())
@@ -135,7 +149,7 @@ struct MenuBarView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .modifier(StatPillBackground())
     }
 
     // MARK: - Private
@@ -145,6 +159,17 @@ struct MenuBarView: View {
             try viewModel.reload()
         } catch {
             NSLog("Unable to load menubar dashboard: %@", String(describing: error))
+        }
+    }
+}
+
+/// Material on macOS 14/15; plain on 26+ to avoid glass-on-glass in MenuBarExtra.
+private struct StatPillBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content
+        } else {
+            content.background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }
 }
