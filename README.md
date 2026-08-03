@@ -32,33 +32,54 @@ Everything runs locally. The only routine network call is to Ollama on `127.0.0.
 
 ```mermaid
 flowchart TD
-    A[Hold fn / Globe] --> B[HotkeyMonitor]
-    B --> C[AppEnvironment]
-    C --> D[Overlay: Recording]
-    C --> E[AudioRecorder → temp .caf]
+    %% Define Calming Color Palette
+    classDef pink fill:#fdf2f2,stroke:#fbcfe8,stroke-width:2px,color:#333;
+    classDef blue fill:#f0f9ff,stroke:#bae6fd,stroke-width:2px,color:#333;
+    classDef teal fill:#f0fdfa,stroke:#99f6e4,stroke-width:2px,color:#333;
+    classDef error fill:#fef2f2,stroke:#fecaca,stroke-width:1.5px,color:#991b1b;
 
-    A2[Release fn] --> C
-    C --> F[Overlay: Processing]
-    C --> G[Stop recording]
+    %% --- Input Section ---
+    subgraph Input ["Step 1: Capture Thought"]
+        direction TB
+        Hotkey[<b>Push-to-Talk Hotkey</b><br/>Hold & Release 'fn / Globe']:::pink
+        Hotkey -->|Hold| Recording[<b>Audio Recording</b><br/>Captures voice input]:::blue
+        Hotkey -->|Release| Processing[<b>Finalize Audio</b><br/>Stops capture & begins processing]:::blue
+    end
 
-    G --> H[TranscriptionRouter]
-    H -->|configured| I[Whisper CLI]
-    H -->|fallback| J[Apple Speech]
-    I --> K[raw transcript]
-    J --> K
+    %% --- Processing Section ---
+    subgraph VoiceToText ["Step 2: Voice-to-Text"]
+        direction TB
+        Processing --> Transcriber{<b>Transcribe Audio</b>}:::blue
+        
+        Transcriber -->|Preferred| Whisper[<b>Whisper AI</b><br/>Local model]:::blue
+        Transcriber -->|Fallback| Apple[<b>Apple Speech</b><br/>Native service]:::blue
+        
+        Whisper --> Transcript[<b>Raw Transcript</b>]:::blue
+        Apple --> Transcript
+    end
 
-    K --> L[OllamaClient.analyze]
-    L --> M[cleaned text · sentiment · tags · risk]
-    M --> N[TranscriptCleanup.reconcile]
-    N --> O[JournalEntry]
-    O --> P[(SwiftData / JournalStore)]
+    %% --- Analysis Section ---
+    subgraph Analysis ["Step 3: AI Analysis & Journaling"]
+        direction TB
+        Transcript --> Ollama[<b>Ollama AI</b><br/>Analyzes sentiment, tags & risk]:::blue
+        Ollama --> JournalEntry[<b>Journal Entry</b><br/>Combines raw & cleaned text]:::blue
+        JournalEntry --> LocalStore[(<b>SwiftData Store</b><br/>Saves locally)]:::blue
+    end
 
-    P --> Q[MenubarViewModel.reload]
-    Q --> R[Menubar feed · streak · words · 988 banner]
-    Q --> S[Overlay: Thought saved]
-    S --> T[Auto-hide]
+    %% --- Output Section ---
+    subgraph Output ["Step 4: Display & Update"]
+        direction TB
+        LocalStore --> Menubar[<b>Update Interface</b><br/>Refreshes feed, streaks & stats]:::pink
+        Menubar --> Overlay[<b>Confirmation Overlay</b><br/>Displays 'Thought Saved']:::pink
+    end
 
-    C -.->|error| U[Overlay: Failed + menubar notice]
+    %% Simplified Error Flow
+    Analysis -.->|Failed| ErrorNotice[<b>Error Notice</b><br/>Alert shown in menubar]:::error
+
+    %% Primary Pipeline Connections
+    Input ==> VoiceToText
+    VoiceToText ==> Analysis
+    Analysis ==> Output
 ```
 
 ## Requirements
