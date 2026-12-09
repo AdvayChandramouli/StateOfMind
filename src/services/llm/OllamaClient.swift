@@ -92,10 +92,9 @@ struct OllamaClient {
 
             let (data, response) = try await urlSession.data(for: request)
 
-            guard let httpResponse = response as? HTTPURLResponse else {
-                return ""
-            }
-            guard (200 ... 299).contains(httpResponse.statusCode) else {
+            guard let httpResponse = response as? HTTPURLResponse,
+                  (200 ... 299).contains(httpResponse.statusCode)
+            else {
                 return ""
             }
 

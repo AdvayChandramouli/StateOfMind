@@ -114,8 +114,7 @@ final class MenubarViewModel: ObservableObject {
 
     /// No-op when the selected day is today.
     func selectNextDay() throws {
-        guard canSelectNextDay else { return }
-        guard let next = calendar.date(byAdding: .day, value: 1, to: selectedDay) else { return }
+        guard canSelectNextDay, let next = calendar.date(byAdding: .day, value: 1, to: selectedDay) else { return }
         selectedDay = calendar.startOfDay(for: next)
         expandedEntryID = nil
         try loadSelectedDayEntries()

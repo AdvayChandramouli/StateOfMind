@@ -25,9 +25,9 @@ final class OllamaClientTests: XCTestCase {
         let escapedInner = innerJSON
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
-        let envelopeData = """
+        let envelopeData = try XCTUnwrap("""
         {"response":"\(escapedInner)","done":true}
-        """.data(using: .utf8)!
+        """.data(using: .utf8))
 
         StubURLProtocol.requestHandler = { request in
             XCTAssertEqual(request.httpMethod, "POST")
@@ -66,9 +66,9 @@ final class OllamaClientTests: XCTestCase {
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
             .replacingOccurrences(of: "\n", with: "\\n")
-        let envelopeData = """
+        let envelopeData = try XCTUnwrap("""
         {"response":"\(escaped)","done":true}
-        """.data(using: .utf8)!
+        """.data(using: .utf8))
 
         StubURLProtocol.requestHandler = { request in
             let response = try HTTPURLResponse(
