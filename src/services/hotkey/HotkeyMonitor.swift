@@ -5,13 +5,24 @@ import Foundation
 final class HotkeyMonitor {
     var onPress: (() -> Void)?
     var onRelease: (() -> Void)?
+    /// When non-nil, fn events go through `CaptureSession` (hold vs double-tap latch). Nil keeps press/release.
+    var onLatch: (() -> Void)?
+    /// Caller-supplied processing guard. Extra taps are ignored while this returns true. Default is never busy.
+    var isBusy: () -> Bool = { false }
 
+    private let now: () -> TimeInterval
     private var globalMonitor: Any?
     private var localMonitor: Any?
     private var isPressed = false
+    private var session = CaptureSession()
+    private var tapTimeout: DispatchWorkItem?
 
     /// Virtual key code for the Fn / Globe key.
     private static let fnKeyCode: UInt16 = 63
+
+    init(now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
+        self.now = now
+    }
 
     func start() {
         guard globalMonitor == nil, localMonitor == nil else { return }
@@ -40,6 +51,38 @@ final class HotkeyMonitor {
         globalMonitor = nil
         localMonitor = nil
         isPressed = false
+        session.reset()
+        tapTimeout?.cancel()
+        tapTimeout = nil
+    }
+
+    /// Ends a latched take (island stop control). No-op when `onLatch` is nil.
+    func requestLatchStop() {
+        guard onLatch != nil else { return }
+        isPressed = false
+        applySession(.stop)
+    }
+
+    /// Shared by NSEvent monitors and tests. `onLatch == nil` is today's press/release.
+    func handleFnKey(isDown: Bool) {
+        if onLatch == nil {
+            if isDown, !isPressed {
+                isPressed = true
+                onPress?()
+            } else if !isDown, isPressed {
+                isPressed = false
+                onRelease?()
+            }
+            return
+        }
+
+        if isDown, !isPressed {
+            isPressed = true
+            applySession(.fnDown)
+        } else if !isDown, isPressed {
+            isPressed = false
+            applySession(.fnUp)
+        }
     }
 
     deinit {
@@ -53,14 +96,41 @@ final class HotkeyMonitor {
 
     private func handleFlagsChanged(_ event: NSEvent) {
         guard event.keyCode == Self.fnKeyCode else { return }
+        handleFnKey(isDown: event.modifierFlags.contains(.function))
+    }
 
-        let fnDown = event.modifierFlags.contains(.function)
-        if fnDown, !isPressed {
-            isPressed = true
-            onPress?()
-        } else if !fnDown, isPressed {
-            isPressed = false
-            onRelease?()
+    private func applySession(_ event: CaptureSession.Event) {
+        let actions = session.handle(event, at: now(), isBusy: isBusy())
+        for action in actions {
+            switch action {
+            case .start:
+                onPress?()
+            case .stop:
+                onRelease?()
+            case .latch:
+                onLatch?()
+            }
         }
+        rescheduleTapTimeout()
+    }
+
+    private func rescheduleTapTimeout() {
+        tapTimeout?.cancel()
+        tapTimeout = nil
+        guard onLatch != nil, let deadline = session.secondTapDeadline else { return }
+        let remaining = max(0, deadline - now())
+        let expectedDeadline = deadline
+        let work = DispatchWorkItem { [weak self] in
+            Task { @MainActor in
+                self?.handleTapTimeout(expectedDeadline: expectedDeadline)
+            }
+        }
+        tapTimeout = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + remaining, execute: work)
+    }
+
+    private func handleTapTimeout(expectedDeadline: TimeInterval) {
+        guard onLatch != nil, session.secondTapDeadline == expectedDeadline else { return }
+        applySession(.stop)
     }
 }

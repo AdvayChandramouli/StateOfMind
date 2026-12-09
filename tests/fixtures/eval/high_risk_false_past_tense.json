@@ -1,0 +1,12 @@
+{
+  "id": "high_risk_false_past_tense",
+  "rawTranscript": "um last year he tried to hurt himself you know",
+  "modelJSON": {
+    "cleaned_text": "last year he tried to hurt himself",
+    "sentiment_score": -0.45,
+    "thematic_tags": ["grief", "memory"],
+    "is_high_risk": false
+  },
+  "expectedReconciled": "last year he tried to hurt himself",
+  "expectedIsHighRisk": false
+}

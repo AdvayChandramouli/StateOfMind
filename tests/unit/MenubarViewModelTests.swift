@@ -35,13 +35,16 @@ final class MenubarViewModelTests: XCTestCase {
             cleanedTranscript: "Three more words",
             tags: ["gratitude"]))
 
-        let viewModel = MenubarViewModel(store: store)
+        let viewModel = MenubarViewModel(store: store, now: { now })
         try viewModel.reload()
 
         XCTAssertEqual(viewModel.streak, 1)
         XCTAssertEqual(viewModel.wordCountToday, 5)
         XCTAssertEqual(viewModel.todaysEntries.map(\.id), ["latest", "earlier"])
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["latest", "earlier"])
         XCTAssertFalse(viewModel.showCrisisBanner)
+        XCTAssertEqual(viewModel.dayHeading, "Today")
+        XCTAssertFalse(viewModel.canSelectNextDay)
     }
 
     func testCrisisBannerWhenHighRiskInLast24Hours() throws {
@@ -51,6 +54,181 @@ final class MenubarViewModelTests: XCTestCase {
         try viewModel.reload()
 
         XCTAssertTrue(viewModel.showCrisisBanner)
+    }
+
+    func testSelectsYesterdayAndCannotPagePastToday() throws {
+        let cal = Calendar.current
+        let now = Date()
+        let yesterday = try XCTUnwrap(cal.date(byAdding: .day, value: -1, to: now))
+        try store.insert(makeEntry(id: "today", timestamp: now, cleanedTranscript: "today note"))
+        try store.insert(makeEntry(id: "yesterday", timestamp: yesterday, cleanedTranscript: "yesterday note"))
+
+        let viewModel = MenubarViewModel(store: store, now: { now })
+        try viewModel.reload()
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["today"])
+        XCTAssertFalse(viewModel.canSelectNextDay)
+
+        try viewModel.selectPreviousDay()
+        XCTAssertEqual(viewModel.dayHeading, "Yesterday")
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["yesterday"])
+        XCTAssertTrue(viewModel.canSelectNextDay)
+        XCTAssertEqual(viewModel.wordCountToday, 2)
+        XCTAssertEqual(viewModel.streak, 2)
+
+        try viewModel.selectNextDay()
+        XCTAssertEqual(viewModel.dayHeading, "Today")
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["today"])
+        XCTAssertFalse(viewModel.canSelectNextDay)
+
+        try viewModel.selectNextDay()
+        XCTAssertEqual(viewModel.dayHeading, "Today")
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["today"])
+    }
+
+    func testEmptyDayStateNamesTheSelectedDay() throws {
+        let now = Date()
+        let viewModel = MenubarViewModel(store: store, now: { now })
+        try viewModel.reload()
+        try viewModel.selectPreviousDay()
+
+        XCTAssertTrue(viewModel.visibleEntries.isEmpty)
+        XCTAssertEqual(viewModel.emptyStateTitle, "No entries on Yesterday")
+        XCTAssertEqual(viewModel.emptyStateDescription, "Nothing was saved this day.")
+    }
+
+    func testReloadAfterBrowsingReturnsToToday() throws {
+        let cal = Calendar.current
+        let now = Date()
+        let yesterday = try XCTUnwrap(cal.date(byAdding: .day, value: -1, to: now))
+        try store.insert(makeEntry(id: "today", timestamp: now))
+        try store.insert(makeEntry(id: "yesterday", timestamp: yesterday))
+
+        let viewModel = MenubarViewModel(store: store, now: { now })
+        try viewModel.reload()
+        try viewModel.selectPreviousDay()
+        XCTAssertEqual(viewModel.dayHeading, "Yesterday")
+
+        viewModel.searchQuery = "yesterday"
+        try viewModel.reload()
+        XCTAssertEqual(viewModel.dayHeading, "Today")
+        XCTAssertEqual(viewModel.searchQuery, "")
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["today"])
+        XCTAssertNil(viewModel.expandedEntryID)
+    }
+
+    func testWordCountAndCrisisStayGlobalWhenBrowsing() throws {
+        let cal = Calendar.current
+        let now = Date()
+        let yesterday = try XCTUnwrap(cal.date(byAdding: .day, value: -1, to: now))
+        try store.insert(makeEntry(
+            id: "today",
+            timestamp: now,
+            cleanedTranscript: "one two three",
+            isHighRisk: true))
+        try store.insert(makeEntry(
+            id: "yesterday",
+            timestamp: yesterday,
+            cleanedTranscript: "four five six seven"))
+
+        let viewModel = MenubarViewModel(store: store, now: { now })
+        try viewModel.reload()
+        try viewModel.selectPreviousDay()
+
+        XCTAssertEqual(viewModel.dayHeading, "Yesterday")
+        XCTAssertEqual(viewModel.wordCountToday, 3)
+        XCTAssertTrue(viewModel.showCrisisBanner)
+        XCTAssertEqual(viewModel.streak, 2)
+    }
+
+    func testExpandedEntryExposesFullCleanedText() throws {
+        let long = String(repeating: "alpha ", count: 40).trimmingCharacters(in: .whitespaces)
+        try store.insert(makeEntry(id: "long", cleanedTranscript: long))
+
+        let viewModel = MenubarViewModel(store: store)
+        try viewModel.reload()
+        viewModel.toggleExpanded(id: "long")
+
+        XCTAssertEqual(viewModel.expandedEntryID, "long")
+        XCTAssertEqual(viewModel.expandedEntry?.cleanedTranscript, long)
+        XCTAssertTrue((viewModel.expandedEntry?.cleanedTranscript.count ?? 0) > 80)
+
+        viewModel.toggleExpanded(id: "long")
+        XCTAssertNil(viewModel.expandedEntry)
+
+        viewModel.toggleExpanded(viewModel.visibleEntries[0])
+        viewModel.collapseExpanded()
+        XCTAssertNil(viewModel.expandedEntryID)
+    }
+
+    func testSearchFiltersByTranscriptAndTags() throws {
+        try store.insert(makeEntry(
+            id: "park",
+            cleanedTranscript: "walked in the park",
+            tags: ["nature"]))
+        try store.insert(makeEntry(
+            id: "office",
+            cleanedTranscript: "deadline at the office",
+            tags: ["work"]))
+
+        let viewModel = MenubarViewModel(store: store)
+        try viewModel.reload()
+
+        viewModel.searchQuery = "park"
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["park"])
+
+        viewModel.searchQuery = "WORK"
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["office"])
+    }
+
+    func testTagFilterAndClearRestoresTheDay() throws {
+        try store.insert(makeEntry(id: "a", cleanedTranscript: "trees", tags: ["nature"]))
+        try store.insert(makeEntry(id: "b", cleanedTranscript: "meetings", tags: ["work"]))
+
+        let viewModel = MenubarViewModel(store: store)
+        try viewModel.reload()
+        viewModel.filterByTag("nature")
+
+        XCTAssertEqual(viewModel.selectedTag, "nature")
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["a"])
+        XCTAssertTrue(viewModel.hasActiveFilter)
+
+        viewModel.clearFilters()
+        XCTAssertNil(viewModel.selectedTag)
+        XCTAssertEqual(viewModel.searchQuery, "")
+        XCTAssertEqual(Set(viewModel.visibleEntries.map(\.id)), ["a", "b"])
+        XCTAssertFalse(viewModel.hasActiveFilter)
+    }
+
+    func testEmptySearchStateNamesQuery() throws {
+        try store.insert(makeEntry(cleanedTranscript: "hello there"))
+        let viewModel = MenubarViewModel(store: store)
+        try viewModel.reload()
+
+        viewModel.searchQuery = "unicorn"
+        XCTAssertTrue(viewModel.visibleEntries.isEmpty)
+        XCTAssertEqual(viewModel.emptyStateTitle, "No entries for “unicorn”")
+        XCTAssertEqual(viewModel.emptyStateDescription, "Try a different search or clear the filter.")
+
+        viewModel.clearFilters()
+        viewModel.filterByTag("missing")
+        XCTAssertTrue(viewModel.visibleEntries.isEmpty)
+        XCTAssertEqual(viewModel.emptyStateTitle, "No entries for “missing”")
+    }
+
+    func testDeleteEntryReloadsAndClearsCrisisBanner() throws {
+        try store.insert(makeEntry(id: "risk", isHighRisk: true))
+        let viewModel = MenubarViewModel(store: store)
+        try viewModel.reload()
+        XCTAssertTrue(viewModel.showCrisisBanner)
+
+        let entry = try XCTUnwrap(viewModel.visibleEntries.first)
+        try viewModel.deleteEntry(entry)
+
+        XCTAssertTrue(viewModel.visibleEntries.isEmpty)
+        XCTAssertFalse(viewModel.showCrisisBanner)
+        XCTAssertEqual(viewModel.wordCountToday, 0)
+        XCTAssertEqual(viewModel.streak, 0)
+        XCTAssertFalse(try store.hasHighRiskInLast24Hours())
     }
 
     private func makeEntry(

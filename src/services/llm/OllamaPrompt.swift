@@ -1,6 +1,8 @@
 import Foundation
 
 enum OllamaPrompt {
+    static let version = "1"
+
     static let system = """
     You are a precise transcript editor and emotional analysis engine.
     Your task is to take a raw voice transcript and output a JSON object containing:

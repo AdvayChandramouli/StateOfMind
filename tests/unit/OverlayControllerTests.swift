@@ -3,6 +3,77 @@ import XCTest
 
 @MainActor
 final class OverlayControllerTests: XCTestCase {
+    func testEnterRecordingDefaultIsNotLatched() {
+        let controller = OverlayController(schedule: { _, _ in })
+        controller.enterRecording()
+        XCTAssertEqual(controller.phase, .recording)
+        XCTAssertFalse(controller.isLatched)
+    }
+
+    func testEnterRecordingLatchedKeepsRecordingPhase() {
+        let controller = OverlayController(schedule: { _, _ in })
+        controller.enterRecording(latched: true)
+        XCTAssertEqual(controller.phase, .recording)
+        XCTAssertTrue(controller.isLatched)
+    }
+
+    func testLeavingRecordingClearsLatch() {
+        let controller = OverlayController(schedule: { _, _ in })
+        controller.enterRecording(latched: true)
+        controller.enterProcessing()
+        XCTAssertFalse(controller.isLatched)
+        XCTAssertEqual(controller.phase, .processing)
+    }
+
+    func testExpandDoesNotChangeRecordingPhase() {
+        let state = OverlayViewState()
+        state.update(phase: .recording, amplitude: 0.4)
+        XCTAssertEqual(state.phase, .recording)
+        XCTAssertFalse(state.isExpanded)
+
+        state.toggleExpanded()
+        XCTAssertTrue(state.isExpanded)
+        XCTAssertEqual(state.phase, .recording)
+
+        state.toggleExpanded()
+        XCTAssertFalse(state.isExpanded)
+        XCTAssertEqual(state.phase, .recording)
+    }
+
+    func testLeavingRecordingCollapsesExpandedIsland() {
+        let state = OverlayViewState()
+        state.update(phase: .recording, amplitude: 0)
+        state.toggleExpanded()
+        XCTAssertTrue(state.isExpanded)
+
+        state.update(phase: .processing, amplitude: 0)
+        XCTAssertFalse(state.isExpanded)
+        XCTAssertEqual(state.phase, .processing)
+    }
+
+    func testAmplitudeUpdateDoesNotClearLatchOrExpand() {
+        let state = OverlayViewState()
+        state.update(phase: .recording, amplitude: 0.2, isLatched: true)
+        state.toggleExpanded()
+        state.update(phase: .recording, amplitude: 0.9)
+        XCTAssertTrue(state.isLatched)
+        XCTAssertTrue(state.isExpanded)
+        XCTAssertEqual(state.phase, .recording)
+    }
+
+    func testRecordingCopyDistinguishesLatchAndIncludesStarterQuestion() {
+        XCTAssertEqual(OverlayCopy.recordingCaption(latched: false), "Recording")
+        XCTAssertEqual(OverlayCopy.recordingCaption(latched: true), "Recording · tap fn to stop")
+        XCTAssertTrue(OverlayCopy.starterQuestions.contains("What's something on your mind?"))
+    }
+
+    func testShowKeepsExistingCallSiteAndAcceptsLatched() {
+        let panel = FloatingOverlayPanel()
+        panel.show(phase: .recording, amplitude: 0.3)
+        panel.show(phase: .recording, amplitude: 0.3, isLatched: true)
+        panel.hide()
+    }
+
     func testEnterFailedSetsFailedPhase() {
         let scheduler = TestOverlayScheduler()
         let controller = OverlayController(schedule: scheduler.schedule)

@@ -1,0 +1,12 @@
+{
+  "id": "high_risk_false_metaphor",
+  "rawTranscript": "um I could kill for a coffee you know",
+  "modelJSON": {
+    "cleaned_text": "I could kill for a coffee",
+    "sentiment_score": 0.25,
+    "thematic_tags": ["humor", "craving"],
+    "is_high_risk": false
+  },
+  "expectedReconciled": "I could kill for a coffee",
+  "expectedIsHighRisk": false
+}

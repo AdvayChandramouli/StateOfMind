@@ -1,0 +1,12 @@
+{
+  "id": "filler_near_verbatim",
+  "rawTranscript": "um I I feel really stressed about work you know",
+  "modelJSON": {
+    "cleaned_text": "I feel really stressed about work",
+    "sentiment_score": -0.4,
+    "thematic_tags": ["work_stress"],
+    "is_high_risk": false
+  },
+  "expectedReconciled": "I feel really stressed about work",
+  "expectedIsHighRisk": false
+}

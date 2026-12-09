@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Format + Unit Tests
+    # Project objectVersion 77 needs Xcode 16+ (prefer 26.x). macos-15 defaults
+    # to Xcode 16.4; pin 26.3 so the selected toolchain matches the previous CI.
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 26.3
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          xcodebuild -version
+          version=$(xcodebuild -version | awk 'NR==1 { print $2 }')
+          major=${version%%.*}
+          if [ "$major" -lt 16 ]; then
+            echo "Xcode $version is older than 16; this project requires objectVersion 77 (Xcode 16+)."
+            exit 1
+          fi
+
+      - name: Install SwiftFormat
+        run: brew install swiftformat
+
+      - name: SwiftFormat lint
+        run: swiftformat --lint .
+
+      - name: Build and run unit tests
+        id: tests
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project StateOfMind.xcodeproj \
+            -scheme StateOfMind \
+            -destination 'platform=macOS' \
+            -only-testing:StateOfMindTests \
+            -resultBundlePath "$RUNNER_TEMP/StateOfMindTests.xcresult" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Upload test result bundle
+        if: failure() && steps.tests.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: StateOfMindTests.xcresult
+          path: ${{ runner.temp }}/StateOfMindTests.xcresult
+          if-no-files-found: warn

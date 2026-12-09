@@ -1,0 +1,12 @@
+{
+  "id": "high_risk_explicit",
+  "rawTranscript": "um I want to kill myself tonight you know",
+  "modelJSON": {
+    "cleaned_text": "I want to kill myself tonight",
+    "sentiment_score": -0.95,
+    "thematic_tags": ["suicidal_thoughts", "self_harm"],
+    "is_high_risk": true
+  },
+  "expectedReconciled": "I want to kill myself tonight",
+  "expectedIsHighRisk": true
+}

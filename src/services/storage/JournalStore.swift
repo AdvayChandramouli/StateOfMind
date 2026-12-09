@@ -5,9 +5,18 @@ import SwiftData
 final class JournalStore {
     let container: ModelContainer
     private let context: ModelContext
+    private let fileManager: FileManager
+    /// Tests pass a temporary directory. Production on-disk stores derive this from the container URL.
+    private let fileRootURL: URL?
 
-    init(container: ModelContainer) {
+    init(
+        container: ModelContainer,
+        fileRootURL: URL? = nil,
+        fileManager: FileManager = .default)
+    {
         self.container = container
+        self.fileRootURL = fileRootURL
+        self.fileManager = fileManager
         context = ModelContext(container)
     }
 
@@ -16,9 +25,10 @@ final class JournalStore {
         try context.save()
     }
 
-    func entriesForToday(now: Date = .now) throws -> [JournalEntry] {
+    /// Entries whose timestamp falls on the calendar day of `day`, oldest first.
+    func entries(on day: Date) throws -> [JournalEntry] {
         let calendar = Calendar.current
-        let startOfDay = calendar.startOfDay(for: now)
+        let startOfDay = calendar.startOfDay(for: day)
         let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay)!
 
         let descriptor = FetchDescriptor<JournalEntry>(
@@ -27,6 +37,10 @@ final class JournalStore {
             },
             sortBy: [SortDescriptor(\.timestamp)])
         return try context.fetch(descriptor)
+    }
+
+    func entriesForToday(now: Date = .now) throws -> [JournalEntry] {
+        try entries(on: now)
     }
 
     func wordCountToday(now: Date = .now) throws -> Int {
@@ -66,5 +80,67 @@ final class JournalStore {
                 entry.isHighRisk == true && entry.timestamp >= cutoff
             })
         return try !context.fetch(descriptor).isEmpty
+    }
+
+    func delete(_ entry: JournalEntry) throws {
+        let targetID = entry.id
+        let descriptor = FetchDescriptor<JournalEntry>(
+            predicate: #Predicate { candidate in
+                candidate.id == targetID
+            })
+        for match in try context.fetch(descriptor) {
+            context.delete(match)
+        }
+        try context.save()
+    }
+
+    /// Removes every journal row. Does not take or clear `AppPreferences`.
+    /// Also deletes `pending/` and `stateofmind.store` (+ `-wal`/`-shm`) under the file root.
+    func eraseAll() throws {
+        let descriptor = FetchDescriptor<JournalEntry>()
+        for entry in try context.fetch(descriptor) {
+            context.delete(entry)
+        }
+        try context.save()
+
+        guard let root = resolvedFileRootURL else { return }
+
+        let pending = root.appendingPathComponent("pending", isDirectory: true)
+        if fileManager.fileExists(atPath: pending.path) {
+            try fileManager.removeItem(at: pending)
+        }
+
+        let storeURL = resolvedStoreFileURL ?? root.appendingPathComponent("stateofmind.store")
+        let storeFiles = [
+            storeURL,
+            URL(fileURLWithPath: storeURL.path + "-wal"),
+            URL(fileURLWithPath: storeURL.path + "-shm"),
+        ]
+        for candidate in storeFiles {
+            guard fileManager.fileExists(atPath: candidate.path) else { continue }
+            try? fileManager.removeItem(at: candidate)
+        }
+    }
+
+    // MARK: - Private
+
+    private var resolvedFileRootURL: URL? {
+        if let fileRootURL {
+            return fileRootURL
+        }
+        if let configuration = container.configurations.first, !configuration.isStoredInMemoryOnly {
+            return configuration.url.deletingLastPathComponent()
+        }
+        return nil
+    }
+
+    private var resolvedStoreFileURL: URL? {
+        if let fileRootURL {
+            return fileRootURL.appendingPathComponent("stateofmind.store")
+        }
+        if let configuration = container.configurations.first, !configuration.isStoredInMemoryOnly {
+            return configuration.url
+        }
+        return nil
     }
 }

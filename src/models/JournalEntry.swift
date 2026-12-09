@@ -11,6 +11,12 @@ final class JournalEntry {
     var thematicTags: [String]
     var audioDurationSeconds: Double
     var isHighRisk: Bool
+    var ollamaModel: String = ""
+    var promptVersion: String = ""
+    var speechEngine: String = ""
+    var transcriptionMilliseconds: Int = 0
+    var analysisMilliseconds: Int = 0
+    var cleanupFellBack: Bool = false
 
     init(
         id: String,
@@ -20,7 +26,13 @@ final class JournalEntry {
         sentimentScore: Double,
         thematicTags: [String],
         audioDurationSeconds: Double,
-        isHighRisk: Bool)
+        isHighRisk: Bool,
+        ollamaModel: String = "",
+        promptVersion: String = "",
+        speechEngine: String = "",
+        transcriptionMilliseconds: Int = 0,
+        analysisMilliseconds: Int = 0,
+        cleanupFellBack: Bool = false)
     {
         self.id = id
         self.timestamp = timestamp
@@ -30,5 +42,11 @@ final class JournalEntry {
         self.thematicTags = thematicTags
         self.audioDurationSeconds = audioDurationSeconds
         self.isHighRisk = isHighRisk
+        self.ollamaModel = ollamaModel
+        self.promptVersion = promptVersion
+        self.speechEngine = speechEngine
+        self.transcriptionMilliseconds = transcriptionMilliseconds
+        self.analysisMilliseconds = analysisMilliseconds
+        self.cleanupFellBack = cleanupFellBack
     }
 }

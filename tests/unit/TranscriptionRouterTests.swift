@@ -41,6 +41,33 @@ final class TranscriptionRouterTests: XCTestCase {
         let text = try await router.transcribe(audioURL: URL(fileURLWithPath: "/tmp/x.caf"))
         XCTAssertEqual(text, "hello from whisper")
     }
+
+    func testTranscribeWithEngineReportsSpeechWhenWhisperUnavailable() async throws {
+        let router = TranscriptionRouter(
+            primary: FailingWhisper(),
+            fallback: FixedSpeech(text: "hello from speech"))
+        let result = try await router.transcribeWithEngine(audioURL: URL(fileURLWithPath: "/tmp/x.caf"))
+        XCTAssertEqual(result.text, "hello from speech")
+        XCTAssertEqual(result.engine, "speech")
+    }
+
+    func testTranscribeWithEngineReportsSpeechWhenWhisperProcessFails() async throws {
+        let router = TranscriptionRouter(
+            primary: FailingWhisper(error: .whisperProcessFailed),
+            fallback: FixedSpeech(text: "fallback after process failure"))
+        let result = try await router.transcribeWithEngine(audioURL: URL(fileURLWithPath: "/tmp/x.caf"))
+        XCTAssertEqual(result.text, "fallback after process failure")
+        XCTAssertEqual(result.engine, "speech")
+    }
+
+    func testTranscribeWithEngineReportsWhisperOnPrimarySuccess() async throws {
+        let router = TranscriptionRouter(
+            primary: FixedSpeech(text: "hello from whisper"),
+            fallback: FixedSpeech(text: "hello from speech"))
+        let result = try await router.transcribeWithEngine(audioURL: URL(fileURLWithPath: "/tmp/x.caf"))
+        XCTAssertEqual(result.text, "hello from whisper")
+        XCTAssertEqual(result.engine, "whisper")
+    }
 }
 
 private struct FailingWhisper: TranscriptionServing {
@@ -50,7 +77,7 @@ private struct FailingWhisper: TranscriptionServing {
         self.error = error
     }
 
-    func transcribe(audioURL: URL) async throws -> String {
+    func transcribe(audioURL _: URL) async throws -> String {
         throw error
     }
 }
@@ -58,7 +85,7 @@ private struct FailingWhisper: TranscriptionServing {
 private struct FixedSpeech: TranscriptionServing {
     let text: String
 
-    func transcribe(audioURL: URL) async throws -> String {
+    func transcribe(audioURL _: URL) async throws -> String {
         text
     }
 }

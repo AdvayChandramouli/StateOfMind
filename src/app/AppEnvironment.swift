@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import Foundation
 import SwiftData
@@ -11,6 +12,8 @@ final class AppEnvironment: ObservableObject {
 
     @Published private(set) var isDictating = false
     @Published private(set) var lastErrorMessage: String? = nil
+    /// Failed take kept on disk. Retry runs the pipeline again; Discard deletes the bundle.
+    @Published private(set) var pendingTake: PendingTake?
 
     private let hotkeyMonitor: HotkeyMonitor
     private let overlayPanel: FloatingOverlayPanel
@@ -22,6 +25,8 @@ final class AppEnvironment: ObservableObject {
     private var recordingTask: Task<Bool, Never>?
     private var releaseInProgress = false
     private var interactionID = UUID()
+    private var ollamaLifecycle: OllamaLifecycle?
+    private var terminateObserver: NSObjectProtocol?
 
     // MARK: - Convenience inits
 
@@ -91,10 +96,35 @@ final class AppEnvironment: ObservableObject {
         hotkeyMonitor.onRelease = { [weak self] in
             self?.handleRelease()
         }
+        // First down already called onPress. onLatch only switches the island to latched copy.
+        hotkeyMonitor.onLatch = { [weak self] in
+            self?.overlayController.enterRecording(latched: true)
+        }
+        hotkeyMonitor.isBusy = { [weak self] in
+            self?.releaseInProgress == true
+        }
+        overlayPanel.onLatchStop = { [weak self] in
+            self?.hotkeyMonitor.requestLatchStop()
+        }
+        overlayPanel.onRetry = { [weak self] in
+            self?.retryPendingTake()
+        }
+        overlayPanel.onDiscard = { [weak self] in
+            self?.discardPendingTake()
+        }
 
-        Publishers.CombineLatest(overlayController.$phase, recorder.$normalizedAmplitude)
-            .sink { [weak overlayPanel] phase, amplitude in
-                overlayPanel?.show(phase: phase, amplitude: amplitude)
+        Publishers.CombineLatest3(
+            overlayController.$phase,
+            overlayController.$isLatched,
+            recorder.$normalizedAmplitude)
+            .combineLatest(overlayController.$offersRecovery)
+            .sink { [weak overlayPanel] combined, offersRecovery in
+                let (phase, latched, amplitude) = combined
+                overlayPanel?.show(
+                    phase: phase,
+                    amplitude: amplitude,
+                    isLatched: latched,
+                    offersRecovery: offersRecovery)
             }
             .store(in: &cancellables)
     }
@@ -103,15 +133,24 @@ final class AppEnvironment: ObservableObject {
 
     func start() {
         hotkeyMonitor.start()
+        restorePendingTake()
+        beginOllamaIfLocal()
+        observeTermination()
     }
 
     func stop() {
+        ollamaLifecycle?.stopIfStarted()
         hotkeyMonitor.stop()
         recordingTask?.cancel()
         recordingTask = nil
         releaseInProgress = false
         isDictating = false
         overlayController.hide()
+    }
+
+    /// Island stop, or a later fn tap, ends a latch through the capture session and runs the pipeline.
+    func endLatchedTake() {
+        hotkeyMonitor.requestLatchStop()
     }
 
     // MARK: - Hotkey handlers
@@ -170,6 +209,7 @@ final class AppEnvironment: ObservableObject {
                 return
             }
 
+            let pendingIDsBefore = Set((try? pipeline.pendingTakes())?.map(\.id) ?? [])
             do {
                 let recording = try recorder.stop()
                 _ = try await pipeline.process(
@@ -188,7 +228,9 @@ final class AppEnvironment: ObservableObject {
             } catch {
                 NSLog("Journal pipeline failed: %@", String(describing: error))
                 let message = Self.errorMessage(for: error)
-                overlayController.enterFailed(message)
+                let created = (try? pipeline.pendingTakes())?.first { !pendingIDsBefore.contains($0.id) }
+                pendingTake = created ?? pendingTake
+                overlayController.enterFailed(message, offersRecovery: pendingTake != nil)
                 lastErrorMessage = message
                 self.recordingTask = nil
                 releaseInProgress = false
@@ -197,7 +239,141 @@ final class AppEnvironment: ObservableObject {
         }
     }
 
+    // MARK: - Pending take
+
+    /// Runs analysis (and transcription, if it never finished) on the kept bundle. Does not record again.
+    func retryPendingTake() {
+        guard let pending = pendingTake, recordingTask == nil, !releaseInProgress else { return }
+        releaseInProgress = true
+        overlayController.enterProcessing()
+
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                _ = try await pipeline.retry(pending: pending)
+                pendingTake = nil
+                lastErrorMessage = nil
+                do {
+                    try menubarViewModel.reload()
+                } catch {
+                    NSLog("Unable to reload menubar dashboard: %@", String(describing: error))
+                }
+                overlayController.enterComplete()
+            } catch {
+                NSLog("Pending take retry failed: %@", String(describing: error))
+                if let refreshed = try? pipeline.pendingTakes().first(where: { $0.id == pending.id }) {
+                    pendingTake = refreshed
+                }
+                let message = Self.errorMessage(for: error)
+                lastErrorMessage = message
+                overlayController.enterFailed(message, offersRecovery: pendingTake != nil)
+            }
+            releaseInProgress = false
+        }
+    }
+
+    func discardPendingTake() {
+        guard let pending = pendingTake else { return }
+        do {
+            try pipeline.discard(pending: pending)
+        } catch {
+            NSLog("Unable to discard pending take: %@", String(describing: error))
+        }
+        pendingTake = nil
+        lastErrorMessage = nil
+        overlayController.hide()
+    }
+
+    // MARK: - Journal maintenance
+
+    func exportJournalJSON() throws -> Data {
+        try JournalExport.json(entries: allJournalEntries())
+    }
+
+    func exportJournalMarkdown() throws -> String {
+        try JournalExport.markdown(entries: allJournalEntries())
+    }
+
+    /// Deletes every entry and pending take. Does not clear Whisper, Ollama, or onboarding preferences.
+    func eraseJournal() throws {
+        guard let liveStore else { return }
+        try liveStore.eraseAll()
+        pendingTake = nil
+        lastErrorMessage = nil
+        overlayController.hide()
+        try menubarViewModel.reload()
+    }
+
     // MARK: - Private helpers
+
+    private func allJournalEntries() throws -> [JournalEntry] {
+        guard let liveStore else { return [] }
+        let context = ModelContext(liveStore.container)
+        let descriptor = FetchDescriptor<JournalEntry>(sortBy: [SortDescriptor(\.timestamp)])
+        return try context.fetch(descriptor)
+    }
+
+    private func restorePendingTake() {
+        guard let takes = try? pipeline.pendingTakes(), !takes.isEmpty else { return }
+        let latest = takes.max { pendingModificationDate($0) < pendingModificationDate($1) }
+        pendingTake = latest
+        let message = lastErrorMessage ?? "A recording is waiting to be saved"
+        lastErrorMessage = message
+        if latest != nil {
+            overlayController.enterFailed(message, offersRecovery: true)
+        }
+    }
+
+    private func pendingModificationDate(_ take: PendingTake) -> Date {
+        let values = try? take.directoryURL.resourceValues(forKeys: [.contentModificationDateKey])
+        return values?.contentModificationDate ?? .distantPast
+    }
+
+    private func beginOllamaIfLocal() {
+        let baseString = prefs.resolvedOllamaURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard let baseURL = URL(string: baseString), Self.isLocalOllamaHost(baseURL) else { return }
+
+        let lifecycle = OllamaLifecycle(model: prefs.resolvedOllamaModel, baseURL: baseURL)
+        ollamaLifecycle = lifecycle
+        Task.detached { [weak self] in
+            do {
+                try lifecycle.ensureRunning()
+            } catch {
+                await self?.noteOllamaStartupFailure(error)
+            }
+        }
+    }
+
+    private func noteOllamaStartupFailure(_ error: Error) {
+        let message: String
+        if let lifecycleError = error as? OllamaLifecycleError, lifecycleError == .pullFailed {
+            message = "Couldn't pull the Ollama model"
+        } else {
+            message = "Couldn't start Ollama"
+        }
+        if pendingTake == nil {
+            lastErrorMessage = message
+        }
+        NSLog("Ollama startup failed: %@", String(describing: error))
+    }
+
+    private func observeTermination() {
+        guard terminateObserver == nil else { return }
+        terminateObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification,
+            object: nil,
+            queue: .main)
+        { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.ollamaLifecycle?.stopIfStarted()
+            }
+        }
+    }
+
+    private static func isLocalOllamaHost(_ url: URL) -> Bool {
+        guard let host = url.host?.lowercased() else { return false }
+        return host == "127.0.0.1" || host == "localhost"
+    }
 
     private static func errorMessage(for error: Error) -> String {
         if let urlError = error as? URLError {
