@@ -7,8 +7,11 @@ struct EntryRowView: View {
     var onClose: () -> Void = {}
     var onSelectTag: (String) -> Void = { _ in }
     var onDelete: () -> Void = {}
+    var onSaveCleaned: (String) -> Void = { _ in }
 
     @State private var isConfirmingDelete = false
+    @State private var isEditingCleaned = false
+    @State private var cleanedDraft = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -19,20 +22,19 @@ struct EntryRowView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
 
-                        Text(entry.cleanedTranscript)
-                            .font(.body)
-                            .lineLimit(isExpanded ? nil : 3)
-                            .truncationMode(.tail)
-                            .fixedSize(horizontal: false, vertical: isExpanded)
-
-                        if isExpanded {
-                            expandedMetadata
+                        if !isEditingCleaned {
+                            Text(entry.cleanedTranscript)
+                                .font(.body)
+                                .lineLimit(isExpanded ? nil : 3)
+                                .truncationMode(.tail)
+                                .fixedSize(horizontal: false, vertical: isExpanded)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(isEditingCleaned)
                 .accessibilityLabel(isExpanded ? "Collapse entry" : "Expand entry")
 
                 Button(action: onToggle) {
@@ -41,7 +43,16 @@ struct EntryRowView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.borderless)
+                .disabled(isEditingCleaned)
                 .accessibilityLabel(isExpanded ? "Hide entry" : "Show entry")
+            }
+
+            if isExpanded, isEditingCleaned {
+                cleanedEditor
+            }
+
+            if isExpanded {
+                expandedMetadata
             }
 
             if !entry.thematicTags.isEmpty {
@@ -54,6 +65,11 @@ struct EntryRowView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 4)
+        .onChange(of: isExpanded) { _, expanded in
+            if !expanded {
+                cancelCleanedEdit()
+            }
+        }
         .contextMenu {
             Button("Delete Entry", role: .destructive) {
                 isConfirmingDelete = true
@@ -79,7 +95,22 @@ struct EntryRowView: View {
             Text("Sentiment \(sentimentText)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            if let provenanceCaption {
+                Text(provenanceCaption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+    }
+
+    private var cleanedEditor: some View {
+        TextField("Cleaned text", text: $cleanedDraft, axis: .vertical)
+            .font(.body)
+            .lineLimit(3 ... 8)
+            .textFieldStyle(.roundedBorder)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel("Cleaned transcript")
     }
 
     private var tagRow: some View {
@@ -108,7 +139,24 @@ struct EntryRowView: View {
             Button("Close", action: onClose)
                 .buttonStyle(.borderless)
                 .controlSize(.small)
+            if isEditingCleaned {
+                Button("Cancel", action: cancelCleanedEdit)
+                    .buttonStyle(.borderless)
+                    .controlSize(.small)
+                    .accessibilityLabel("Cancel cleaned edit")
+            } else {
+                Button("Edit", action: beginCleanedEdit)
+                    .buttonStyle(.borderless)
+                    .controlSize(.small)
+                    .accessibilityLabel("Edit cleaned transcript")
+            }
             Spacer()
+            if isEditingCleaned {
+                Button("Save", action: saveCleanedEdit)
+                    .buttonStyle(.borderless)
+                    .controlSize(.small)
+                    .accessibilityLabel("Save cleaned transcript")
+            }
             Button("Delete Entry", role: .destructive) {
                 isConfirmingDelete = true
             }
@@ -128,6 +176,50 @@ struct EntryRowView: View {
     }
 
     private var sentimentText: String {
-        String(format: "%+.2f", entry.sentimentScore)
+        if entry.sentimentScore >= 0.25 {
+            return "Positive"
+        }
+        if entry.sentimentScore <= -0.25 {
+            return "Heavy"
+        }
+        return "Steady"
+    }
+
+    private var provenanceCaption: String? {
+        var parts: [String] = []
+        let engine = entry.speechEngine.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !engine.isEmpty {
+            parts.append(engine)
+        }
+        let model = entry.ollamaModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !model.isEmpty {
+            parts.append(model)
+        }
+        let prompt = entry.promptVersion.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !prompt.isEmpty {
+            parts.append(prompt)
+        }
+        if entry.cleanupFellBack {
+            parts.append("kept your words")
+        }
+        guard !parts.isEmpty else { return nil }
+        return parts.joined(separator: " · ")
+    }
+
+    private func beginCleanedEdit() {
+        cleanedDraft = entry.cleanedTranscript
+        isEditingCleaned = true
+    }
+
+    private func cancelCleanedEdit() {
+        cleanedDraft = ""
+        isEditingCleaned = false
+    }
+
+    private func saveCleanedEdit() {
+        let trimmed = cleanedDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        onSaveCleaned(trimmed)
+        cleanedDraft = ""
+        isEditingCleaned = false
     }
 }

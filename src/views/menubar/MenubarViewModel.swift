@@ -10,11 +10,14 @@ final class MenubarViewModel: ObservableObject {
     @Published private(set) var selectedDay: Date
     @Published private(set) var selectedTag: String?
     @Published private(set) var expandedEntryID: String?
+    @Published private(set) var searchAllDays = false
     @Published var searchQuery = ""
 
     private let store: JournalStore
     private let now: () -> Date
     private let calendar = Calendar.current
+    /// Newest-first matches from `entries(matching:)` while `searchAllDays` is on.
+    @Published private var allDaysEntries: [JournalEntry] = []
 
     /// Selected day's entries before search/tag filtering. Newest first.
     var todaysEntries: [JournalEntry] {
@@ -22,12 +25,16 @@ final class MenubarViewModel: ObservableObject {
     }
 
     var visibleEntries: [JournalEntry] {
-        dayEntries.filter(matchesFilter)
+        if searchAllDays {
+            return allDaysEntries.filter(matchesTagFilter)
+        }
+        return dayEntries.filter(matchesFilter)
     }
 
     var expandedEntry: JournalEntry? {
         guard let expandedEntryID else { return nil }
-        return dayEntries.first { $0.id == expandedEntryID }
+        return visibleEntries.first { $0.id == expandedEntryID }
+            ?? dayEntries.first { $0.id == expandedEntryID }
     }
 
     var isTodaySelected: Bool {
@@ -51,19 +58,25 @@ final class MenubarViewModel: ObservableObject {
     }
 
     var hasActiveFilter: Bool {
-        selectedTag != nil || !normalizedQuery.isEmpty
+        selectedTag != nil || !normalizedQuery.isEmpty || searchAllDays
     }
 
     var emptyStateTitle: String {
-        if hasActiveFilter {
+        if hasSearchOrTagFilter {
             return "No entries for “\(activeFilterLabel)”"
+        }
+        if searchAllDays {
+            return "No entries"
         }
         return "No entries on \(dayHeading)"
     }
 
     var emptyStateDescription: String {
-        if hasActiveFilter {
-            return "Try a different search or clear the filter."
+        if searchAllDays {
+            return "Every day was searched."
+        }
+        if hasSearchOrTagFilter {
+            return "This search covers \(dayHeading) only."
         }
         if isTodaySelected {
             return "Hold fn to journal"
@@ -83,6 +96,8 @@ final class MenubarViewModel: ObservableObject {
         expandedEntryID = nil
         searchQuery = ""
         selectedTag = nil
+        searchAllDays = false
+        allDaysEntries = []
         try refreshStatsAndEntries()
     }
 
@@ -121,6 +136,24 @@ final class MenubarViewModel: ObservableObject {
     func clearFilters() {
         searchQuery = ""
         selectedTag = nil
+        searchAllDays = false
+        allDaysEntries = []
+    }
+
+    /// When on, `visibleEntries` comes from `JournalStore.entries(matching:)` across every day.
+    func setSearchAllDays(_ enabled: Bool) throws {
+        searchAllDays = enabled
+        if enabled {
+            try loadAllDaysEntries()
+        } else {
+            allDaysEntries = []
+        }
+    }
+
+    /// Re-runs the all-days store query after the search field changes. No-op when searching one day.
+    func refreshSearchResults() throws {
+        guard searchAllDays else { return }
+        try loadAllDaysEntries()
     }
 
     func deleteEntry(_ entry: JournalEntry) throws {
@@ -131,10 +164,20 @@ final class MenubarViewModel: ObservableObject {
         try refreshStatsAndEntries()
     }
 
+    /// Writes cleaned text only, then refreshes the open list. Does not return to today or clear search.
+    func saveCleanedTranscript(id: String, cleanedTranscript: String) throws {
+        try store.updateCleanedTranscript(id: id, cleanedTranscript: cleanedTranscript)
+        try refreshStatsAndEntries()
+    }
+
     // MARK: - Private
 
     private var normalizedQuery: String {
         searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var hasSearchOrTagFilter: Bool {
+        selectedTag != nil || !normalizedQuery.isEmpty
     }
 
     private var activeFilterLabel: String {
@@ -150,21 +193,28 @@ final class MenubarViewModel: ObservableObject {
         wordCountToday = try store.wordCountToday(now: current)
         showCrisisBanner = try store.hasHighRiskInLast24Hours(now: current)
         try loadSelectedDayEntries()
+        if searchAllDays {
+            try loadAllDaysEntries()
+        }
     }
 
     private func loadSelectedDayEntries() throws {
         dayEntries = try Array(store.entries(on: selectedDay).reversed())
     }
 
-    private func matchesFilter(_ entry: JournalEntry) -> Bool {
-        if let selectedTag {
-            let hasTag = entry.thematicTags.contains { tag in
-                tag.caseInsensitiveCompare(selectedTag) == .orderedSame
-            }
-            if !hasTag {
-                return false
-            }
+    private func loadAllDaysEntries() throws {
+        allDaysEntries = try Array(store.entries(matching: normalizedQuery).reversed())
+    }
+
+    private func matchesTagFilter(_ entry: JournalEntry) -> Bool {
+        guard let selectedTag else { return true }
+        return entry.thematicTags.contains { tag in
+            tag.caseInsensitiveCompare(selectedTag) == .orderedSame
         }
+    }
+
+    private func matchesFilter(_ entry: JournalEntry) -> Bool {
+        guard matchesTagFilter(entry) else { return false }
 
         let query = normalizedQuery
         guard !query.isEmpty else { return true }

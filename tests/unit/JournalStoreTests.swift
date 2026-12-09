@@ -72,6 +72,88 @@ final class JournalStoreTests: XCTestCase {
         XCTAssertTrue(try store.entriesForToday().isEmpty)
     }
 
+    func testEntriesMatchingQueryFindsYesterdayByCleanedText() throws {
+        let cal = Calendar.current
+        let today = Date()
+        let yesterday = try XCTUnwrap(cal.date(byAdding: .day, value: -1, to: today))
+        try store.insert(.fixture(id: "yesterday", timestamp: yesterday, cleanedTranscript: "walked in the park"))
+        try store.insert(.fixture(id: "today", timestamp: today, cleanedTranscript: "finished a project"))
+
+        XCTAssertEqual(try store.entries(matching: "PARK").map(\.id), ["yesterday"])
+    }
+
+    func testEntriesMatchingEmptyQueryReturnsAllOldestFirst() throws {
+        let cal = Calendar.current
+        let today = Date()
+        let yesterday = try XCTUnwrap(cal.date(byAdding: .day, value: -1, to: today))
+        try store.insert(.fixture(id: "yesterday", timestamp: yesterday, cleanedTranscript: "park walk"))
+        try store.insert(.fixture(id: "today", timestamp: today, cleanedTranscript: "desk work"))
+
+        XCTAssertEqual(try store.entries(matching: "").map(\.id), ["yesterday", "today"])
+        XCTAssertEqual(try store.entries(matching: "  ").map(\.id), ["yesterday", "today"])
+    }
+
+    func testEntriesMatchingQueryFindsByTagCaseInsensitively() throws {
+        let cal = Calendar.current
+        let today = Date()
+        let yesterday = try XCTUnwrap(cal.date(byAdding: .day, value: -1, to: today))
+        try store.insert(.fixture(
+            id: "tagged",
+            timestamp: yesterday,
+            cleanedTranscript: "unrelated body",
+            thematicTags: ["work_stress"]))
+        try store.insert(.fixture(
+            id: "other",
+            timestamp: today,
+            cleanedTranscript: "also unrelated",
+            thematicTags: ["gratitude"]))
+
+        XCTAssertEqual(try store.entries(matching: "WORK").map(\.id), ["tagged"])
+    }
+
+    func testUpdateCleanedTranscriptLeavesRawAndProvenanceUnchanged() throws {
+        let timestamp = Date()
+        let entry = JournalEntry(
+            id: "edit-me",
+            timestamp: timestamp,
+            rawTranscript: "um hello there",
+            cleanedTranscript: "Hello there",
+            sentimentScore: 0.4,
+            thematicTags: ["gratitude"],
+            audioDurationSeconds: 3.5,
+            isHighRisk: true,
+            ollamaModel: "llama3.2",
+            promptVersion: "1",
+            speechEngine: "whisper",
+            transcriptionMilliseconds: 120,
+            analysisMilliseconds: 340,
+            cleanupFellBack: true)
+        try store.insert(entry)
+
+        try store.updateCleanedTranscript(id: "edit-me", cleanedTranscript: "Hello, there.")
+
+        let updated = try XCTUnwrap(try store.entries(matching: "").first)
+        XCTAssertEqual(updated.cleanedTranscript, "Hello, there.")
+        XCTAssertEqual(updated.rawTranscript, "um hello there")
+        XCTAssertEqual(updated.sentimentScore, 0.4)
+        XCTAssertEqual(updated.thematicTags, ["gratitude"])
+        XCTAssertEqual(updated.audioDurationSeconds, 3.5)
+        XCTAssertTrue(updated.isHighRisk)
+        XCTAssertEqual(updated.timestamp, timestamp)
+        XCTAssertEqual(updated.ollamaModel, "llama3.2")
+        XCTAssertEqual(updated.promptVersion, "1")
+        XCTAssertEqual(updated.speechEngine, "whisper")
+        XCTAssertEqual(updated.transcriptionMilliseconds, 120)
+        XCTAssertEqual(updated.analysisMilliseconds, 340)
+        XCTAssertTrue(updated.cleanupFellBack)
+    }
+
+    func testUpdateCleanedTranscriptThrowsWhenIdMissing() throws {
+        XCTAssertThrowsError(try store.updateCleanedTranscript(id: "missing", cleanedTranscript: "x")) { error in
+            XCTAssertEqual(error as? JournalStoreError, .entryNotFound)
+        }
+    }
+
     func testEraseAllLeavesNoRowsInTemporaryStore() throws {
         let root = try makeTemporaryRoot()
         defer { try? FileManager.default.removeItem(at: root) }

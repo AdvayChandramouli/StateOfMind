@@ -1,3 +1,4 @@
+import AVFoundation
 import Combine
 import SwiftUI
 
@@ -108,16 +109,34 @@ final class OverlayViewState: ObservableObject {
     @Published private(set) var isLatched = false
     @Published private(set) var isExpanded = false
     @Published private(set) var showsRecovery = false
+    @Published private(set) var starterQuestionIndex = 0
+    @Published private(set) var pendingAudioURL: URL?
+    @Published private(set) var isPlayingPendingClip = false
 
     var onLatchStop: (() -> Void)?
     var onRetry: (() -> Void)?
     var onDiscard: (() -> Void)?
 
+    private let clipPlayer = OverlayClipPlayer()
+
+    var currentStarterQuestion: String {
+        let questions = OverlayCopy.starterQuestions
+        guard questions.indices.contains(starterQuestionIndex) else {
+            return questions.first ?? ""
+        }
+        return questions[starterQuestionIndex]
+    }
+
+    var canPlayPendingClip: Bool {
+        guard case .failed = phase else { return false }
+        return pendingAudioURL != nil
+    }
+
     var preferredSize: CGSize {
         let height: CGFloat
         if phase == .recording, isExpanded {
             height = Self.expandedHeight
-        } else if showsRecovery {
+        } else if showsRecovery || canPlayPendingClip {
             height = Self.recoveryHeight
         } else {
             height = Self.collapsedHeight
@@ -129,26 +148,43 @@ final class OverlayViewState: ObservableObject {
         phase: OverlayPhase,
         amplitude: Double,
         isLatched: Bool? = nil,
-        offersRecovery: Bool = false)
+        offersRecovery: Bool = false,
+        pendingAudioURL: URL? = nil)
     {
+        let previousURL = self.pendingAudioURL
         self.phase = phase
         self.amplitude = amplitude
         if phase != .recording {
             self.isLatched = false
             isExpanded = false
+            starterQuestionIndex = 0
         } else if let isLatched {
             self.isLatched = isLatched
         }
         if case .failed = phase {
             showsRecovery = offersRecovery
+            self.pendingAudioURL = pendingAudioURL
+            if previousURL != pendingAudioURL {
+                stopPlayback()
+            }
         } else {
             showsRecovery = false
+            self.pendingAudioURL = nil
+            stopPlayback()
         }
     }
 
     func toggleExpanded() {
         guard phase == .recording else { return }
         isExpanded.toggle()
+    }
+
+    /// Cycles the visible starter question. Does not change phase or stop the take.
+    func showNextStarterQuestion() {
+        guard phase == .recording, isExpanded else { return }
+        let count = OverlayCopy.starterQuestions.count
+        guard count > 0 else { return }
+        starterQuestionIndex = (starterQuestionIndex + 1) % count
     }
 
     func requestLatchStop() {
@@ -161,6 +197,20 @@ final class OverlayViewState: ObservableObject {
 
     func discard() {
         onDiscard?()
+    }
+
+    /// Plays the pending clip in place. Does not retry, discard, or change phase.
+    func playPendingClip() {
+        guard canPlayPendingClip, let url = pendingAudioURL else { return }
+        clipPlayer.onFinish = { [weak self] in
+            self?.isPlayingPendingClip = false
+        }
+        isPlayingPendingClip = clipPlayer.play(url: url)
+    }
+
+    func stopPlayback() {
+        clipPlayer.stop()
+        isPlayingPendingClip = false
     }
 }
 
@@ -198,16 +248,21 @@ struct OverlayView: View {
                     }
                     .allowsHitTesting(false)
 
-                    if state.showsRecovery {
+                    if state.showsRecovery || state.canPlayPendingClip {
                         HStack(spacing: 8) {
-                            Button("Retry", action: state.retry)
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.small)
-                                .accessibilityIdentifier("som-overlay-retry")
-                            Button("Discard", action: state.discard)
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
-                                .accessibilityIdentifier("som-overlay-discard")
+                            if state.showsRecovery {
+                                Button("Retry", action: state.retry)
+                                    .buttonStyle(.borderedProminent)
+                                    .controlSize(.small)
+                                    .accessibilityIdentifier("som-overlay-retry")
+                                Button("Discard", action: state.discard)
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.small)
+                                    .accessibilityIdentifier("som-overlay-discard")
+                            }
+                            if state.canPlayPendingClip {
+                                pendingClipPlaybackButton
+                            }
                         }
                     }
                 }
@@ -270,17 +325,44 @@ struct OverlayView: View {
             }
 
             if state.isExpanded {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(OverlayCopy.starterQuestions, id: \.self) { question in
-                        Text(question)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                HStack(alignment: .center, spacing: 8) {
+                    Text(state.currentStarterQuestion)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .allowsHitTesting(false)
+
+                    Button(action: state.showNextStarterQuestion) {
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .frame(width: 28, height: 28)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Next starter question")
+                    .accessibilityIdentifier("som-overlay-next")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .allowsHitTesting(false)
                 .transition(reduceMotion ? .identity : .opacity)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var pendingClipPlaybackButton: some View {
+        if state.isPlayingPendingClip {
+            Button("Stop", action: state.stopPlayback)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel("Stop playback")
+                .accessibilityIdentifier("som-overlay-stop-playback")
+        } else {
+            Button("Play", action: state.playPendingClip)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel("Play clip")
+                .accessibilityIdentifier("som-overlay-play")
         }
     }
 }
@@ -317,5 +399,44 @@ private struct WaveformView: View {
         }
         .frame(width: 42, height: 32)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: amplitude)
+    }
+}
+
+/// Plays a pending take's audio file without touching retry, discard, or overlay phase.
+private final class OverlayClipPlayer: NSObject, AVAudioPlayerDelegate {
+    private var player: AVAudioPlayer?
+    var onFinish: (() -> Void)?
+
+    @discardableResult
+    func play(url: URL) -> Bool {
+        stop()
+        do {
+            let player = try AVAudioPlayer(contentsOf: url)
+            player.delegate = self
+            guard player.prepareToPlay(), player.play() else { return false }
+            self.player = player
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    func stop() {
+        player?.delegate = nil
+        player?.stop()
+        player = nil
+    }
+
+    deinit {
+        player?.delegate = nil
+        player?.stop()
+    }
+
+    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully _: Bool) {
+        self.player = nil
+        let finish = onFinish
+        DispatchQueue.main.async {
+            finish?()
+        }
     }
 }

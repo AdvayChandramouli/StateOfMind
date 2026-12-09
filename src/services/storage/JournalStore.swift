@@ -1,6 +1,10 @@
 import Foundation
 import SwiftData
 
+enum JournalStoreError: Error, Equatable {
+    case entryNotFound
+}
+
 @MainActor
 final class JournalStore {
     let container: ModelContainer
@@ -41,6 +45,24 @@ final class JournalStore {
 
     func entriesForToday(now: Date = .now) throws -> [JournalEntry] {
         try entries(on: now)
+    }
+
+    /// Entries whose cleaned transcript or tags contain `query`, oldest first across every day.
+    /// An empty or whitespace-only query returns every entry.
+    func entries(matching query: String) throws -> [JournalEntry] {
+        let descriptor = FetchDescriptor<JournalEntry>(
+            sortBy: [SortDescriptor(\.timestamp)])
+        let all = try context.fetch(descriptor)
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return all
+        }
+        return all.filter { entry in
+            if entry.cleanedTranscript.localizedCaseInsensitiveContains(trimmed) {
+                return true
+            }
+            return entry.thematicTags.contains { $0.localizedCaseInsensitiveContains(trimmed) }
+        }
     }
 
     func wordCountToday(now: Date = .now) throws -> Int {
@@ -90,6 +112,23 @@ final class JournalStore {
             })
         for match in try context.fetch(descriptor) {
             context.delete(match)
+        }
+        try context.save()
+    }
+
+    /// Replaces `cleanedTranscript` for the row with `id`. Other fields are left unchanged.
+    func updateCleanedTranscript(id: String, cleanedTranscript: String) throws {
+        let targetID = id
+        let descriptor = FetchDescriptor<JournalEntry>(
+            predicate: #Predicate { candidate in
+                candidate.id == targetID
+            })
+        let matches = try context.fetch(descriptor)
+        guard !matches.isEmpty else {
+            throw JournalStoreError.entryNotFound
+        }
+        for entry in matches {
+            entry.cleanedTranscript = cleanedTranscript
         }
         try context.save()
     }

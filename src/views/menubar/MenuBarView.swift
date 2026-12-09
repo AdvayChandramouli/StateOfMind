@@ -7,6 +7,7 @@ struct MenuBarView: View {
     @Environment(\.dismiss) private var dismiss
 
     private let panelWidth: CGFloat = 340
+    private let panelMaxHeight: CGFloat = 560
     private let listHeight: CGFloat = 180
 
     var body: some View {
@@ -26,12 +27,17 @@ struct MenuBarView: View {
 
             Divider()
             footer
+                .layoutPriority(1)
         }
         .padding(12)
         .frame(width: panelWidth)
-        .frame(maxHeight: 560)
+        .frame(height: isListExpanded ? panelMaxHeight : nil)
+        .frame(maxHeight: panelMaxHeight)
         .clipped()
         .onAppear(perform: reload)
+        .onChange(of: viewModel.searchQuery) { _, _ in
+            refreshSearchResultsIfNeeded()
+        }
     }
 
     // MARK: - Subviews
@@ -40,10 +46,14 @@ struct MenuBarView: View {
         VStack(alignment: .leading, spacing: 3) {
             Text("StateOfMind")
                 .font(.title2.bold())
-            Text("Hold fn to journal")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            MenubarStatusCaption(
+                overlayController: environment.overlayController,
+                isDictating: environment.isDictating)
         }
+    }
+
+    private var isListExpanded: Bool {
+        viewModel.expandedEntryID != nil
     }
 
     private var dayHeader: some View {
@@ -103,6 +113,12 @@ struct MenuBarView: View {
                 .controlSize(.small)
                 .accessibilityLabel("Clear search and tag filter")
             }
+
+            Toggle("All days", isOn: searchAllDaysBinding)
+                .toggleStyle(.checkbox)
+                .controlSize(.small)
+                .font(.caption)
+                .accessibilityLabel("Search all days")
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
@@ -126,7 +142,10 @@ struct MenuBarView: View {
                                 onToggle: { viewModel.toggleExpanded(entry) },
                                 onClose: { viewModel.collapseExpanded() },
                                 onSelectTag: { viewModel.filterByTag($0) },
-                                onDelete: { deleteEntry(entry) })
+                                onDelete: { deleteEntry(entry) },
+                                onSaveCleaned: { text in
+                                    saveCleanedTranscript(id: entry.id, cleanedTranscript: text)
+                                })
                             if entry.id != viewModel.visibleEntries.last?.id {
                                 Divider()
                             }
@@ -135,7 +154,11 @@ struct MenuBarView: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, minHeight: listHeight, idealHeight: listHeight, maxHeight: listHeight)
+        .frame(
+            maxWidth: .infinity,
+            minHeight: listHeight,
+            idealHeight: listHeight,
+            maxHeight: isListExpanded ? .infinity : listHeight)
     }
 
     private var footer: some View {
@@ -175,18 +198,24 @@ struct MenuBarView: View {
                 .keyboardShortcut("q", modifiers: .command)
             }
 
-            Text("Hold fn (Globe)")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            MenubarStatusCaption(
+                overlayController: environment.overlayController,
+                isDictating: environment.isDictating)
 
             // Reserved error slot — opacity only, no height animation.
             HStack(spacing: 6) {
                 Image(systemName: "exclamationmark.circle.fill")
                     .font(.caption)
-                Text(errorNotice ?? " ")
+                Text(environment.lastErrorMessage ?? " ")
                     .font(.caption)
                     .lineLimit(2)
-                if environment.pendingTake != nil {
+            }
+            .foregroundStyle(.secondary)
+            .opacity(environment.lastErrorMessage == nil ? 0 : 1)
+            .accessibilityHidden(environment.lastErrorMessage == nil)
+
+            if environment.pendingTake != nil {
+                HStack(spacing: 6) {
                     Button("Retry") {
                         environment.retryPendingTake()
                     }
@@ -201,9 +230,6 @@ struct MenuBarView: View {
                     .accessibilityIdentifier("som-menubar-discard")
                 }
             }
-            .foregroundStyle(.secondary)
-            .opacity(errorNotice == nil ? 0 : 1)
-            .accessibilityHidden(errorNotice == nil)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -240,14 +266,10 @@ struct MenuBarView: View {
         .modifier(StatPillBackground())
     }
 
-    private var errorNotice: String? {
-        if let lastErrorMessage = environment.lastErrorMessage {
-            return lastErrorMessage
-        }
-        if environment.pendingTake != nil {
-            return "A recording is waiting to be saved"
-        }
-        return nil
+    private var searchAllDaysBinding: Binding<Bool> {
+        Binding(
+            get: { viewModel.searchAllDays },
+            set: { setSearchAllDays($0) })
     }
 
     // MARK: - Private
@@ -278,6 +300,51 @@ struct MenuBarView: View {
         } catch {
             NSLog("Unable to delete journal entry: %@", String(describing: error))
         }
+    }
+
+    private func saveCleanedTranscript(id: String, cleanedTranscript: String) {
+        do {
+            try viewModel.saveCleanedTranscript(id: id, cleanedTranscript: cleanedTranscript)
+        } catch {
+            NSLog("Unable to save cleaned transcript: %@", String(describing: error))
+        }
+    }
+
+    private func setSearchAllDays(_ enabled: Bool) {
+        do {
+            try viewModel.setSearchAllDays(enabled)
+        } catch {
+            NSLog("Unable to search all days: %@", String(describing: error))
+        }
+    }
+
+    private func refreshSearchResultsIfNeeded() {
+        do {
+            try viewModel.refreshSearchResults()
+        } catch {
+            NSLog("Unable to refresh journal search: %@", String(describing: error))
+        }
+    }
+}
+
+private struct MenubarStatusCaption: View {
+    @ObservedObject var overlayController: OverlayController
+    let isDictating: Bool
+
+    var body: some View {
+        Text(caption)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+    }
+
+    private var caption: String {
+        if overlayController.isLatched {
+            return "Recording · tap fn to stop"
+        }
+        if isDictating {
+            return "Recording"
+        }
+        return "Hold fn to journal"
     }
 }
 

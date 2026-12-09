@@ -113,18 +113,20 @@ final class AppEnvironment: ObservableObject {
             self?.discardPendingTake()
         }
 
-        Publishers.CombineLatest3(
+        Publishers.CombineLatest4(
             overlayController.$phase,
             overlayController.$isLatched,
-            recorder.$normalizedAmplitude)
+            recorder.$normalizedAmplitude,
+            $pendingTake)
             .combineLatest(overlayController.$offersRecovery)
             .sink { [weak overlayPanel] combined, offersRecovery in
-                let (phase, latched, amplitude) = combined
+                let (phase, latched, amplitude, pending) = combined
                 overlayPanel?.show(
                     phase: phase,
                     amplitude: amplitude,
                     isLatched: latched,
-                    offersRecovery: offersRecovery)
+                    offersRecovery: offersRecovery,
+                    pendingAudioURL: pending?.audioURL)
             }
             .store(in: &cancellables)
     }

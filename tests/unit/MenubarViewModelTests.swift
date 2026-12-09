@@ -109,9 +109,13 @@ final class MenubarViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.dayHeading, "Yesterday")
 
         viewModel.searchQuery = "yesterday"
+        try viewModel.setSearchAllDays(true)
+        XCTAssertTrue(viewModel.searchAllDays)
+
         try viewModel.reload()
         XCTAssertEqual(viewModel.dayHeading, "Today")
         XCTAssertEqual(viewModel.searchQuery, "")
+        XCTAssertFalse(viewModel.searchAllDays)
         XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["today"])
         XCTAssertNil(viewModel.expandedEntryID)
     }
@@ -207,7 +211,7 @@ final class MenubarViewModelTests: XCTestCase {
         viewModel.searchQuery = "unicorn"
         XCTAssertTrue(viewModel.visibleEntries.isEmpty)
         XCTAssertEqual(viewModel.emptyStateTitle, "No entries for “unicorn”")
-        XCTAssertEqual(viewModel.emptyStateDescription, "Try a different search or clear the filter.")
+        XCTAssertEqual(viewModel.emptyStateDescription, "This search covers Today only.")
 
         viewModel.clearFilters()
         viewModel.filterByTag("missing")
@@ -229,6 +233,127 @@ final class MenubarViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.wordCountToday, 0)
         XCTAssertEqual(viewModel.streak, 0)
         XCTAssertFalse(try store.hasHighRiskInLast24Hours())
+    }
+
+    func testSearchAllDaysIncludesEntriesFromOtherDays() throws {
+        let cal = Calendar.current
+        let now = Date()
+        let yesterday = try XCTUnwrap(cal.date(byAdding: .day, value: -1, to: now))
+        try store.insert(makeEntry(
+            id: "today",
+            timestamp: now,
+            cleanedTranscript: "unique kestrel on today"))
+        try store.insert(makeEntry(
+            id: "yesterday",
+            timestamp: yesterday,
+            cleanedTranscript: "quiet pebble on yesterday"))
+
+        let viewModel = MenubarViewModel(store: store, now: { now })
+        try viewModel.reload()
+        try viewModel.selectPreviousDay()
+        XCTAssertEqual(viewModel.dayHeading, "Yesterday")
+        XCTAssertFalse(viewModel.searchAllDays)
+
+        viewModel.searchQuery = "kestrel"
+        XCTAssertTrue(viewModel.visibleEntries.isEmpty, "Search-all off stays on yesterday")
+        XCTAssertEqual(viewModel.emptyStateDescription, "This search covers Yesterday only.")
+
+        try viewModel.setSearchAllDays(true)
+        XCTAssertTrue(viewModel.searchAllDays)
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["today"])
+        XCTAssertEqual(viewModel.dayHeading, "Yesterday")
+        XCTAssertEqual(viewModel.wordCountToday, 4)
+
+        try viewModel.selectNextDay()
+        XCTAssertEqual(viewModel.dayHeading, "Today")
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["today"])
+
+        try viewModel.selectPreviousDay()
+        XCTAssertEqual(viewModel.dayHeading, "Yesterday")
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["today"])
+
+        try viewModel.setSearchAllDays(false)
+        XCTAssertFalse(viewModel.searchAllDays)
+        XCTAssertTrue(viewModel.visibleEntries.isEmpty)
+    }
+
+    func testSearchAllDaysEmptyStateCoversEveryDay() throws {
+        try store.insert(makeEntry(cleanedTranscript: "hello there"))
+        let viewModel = MenubarViewModel(store: store)
+        try viewModel.reload()
+
+        viewModel.searchQuery = "unicorn"
+        try viewModel.setSearchAllDays(true)
+
+        XCTAssertTrue(viewModel.visibleEntries.isEmpty)
+        XCTAssertEqual(viewModel.emptyStateTitle, "No entries for “unicorn”")
+        XCTAssertEqual(viewModel.emptyStateDescription, "Every day was searched.")
+    }
+
+    func testReloadClearsSearchAllDaysAndSelectsToday() throws {
+        let cal = Calendar.current
+        let now = Date()
+        let yesterday = try XCTUnwrap(cal.date(byAdding: .day, value: -1, to: now))
+        try store.insert(makeEntry(id: "today", timestamp: now, cleanedTranscript: "today note"))
+        try store.insert(makeEntry(id: "yesterday", timestamp: yesterday, cleanedTranscript: "yesterday note"))
+
+        let viewModel = MenubarViewModel(store: store, now: { now })
+        try viewModel.reload()
+        try viewModel.selectPreviousDay()
+        viewModel.searchQuery = "today"
+        try viewModel.setSearchAllDays(true)
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["today"])
+
+        try viewModel.reload()
+        XCTAssertFalse(viewModel.searchAllDays)
+        XCTAssertEqual(viewModel.dayHeading, "Today")
+        XCTAssertEqual(viewModel.searchQuery, "")
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["today"])
+    }
+
+    func testSaveCleanedTranscriptRefreshesCleanedTextAndLeavesTheRest() throws {
+        let now = Date()
+        try store.insert(JournalEntry(
+            id: "edit",
+            timestamp: now,
+            rawTranscript: "um raw words",
+            cleanedTranscript: "raw words",
+            sentimentScore: 0.4,
+            thematicTags: ["gratitude"],
+            audioDurationSeconds: 4,
+            isHighRisk: false,
+            ollamaModel: "llama3.2",
+            promptVersion: "1",
+            speechEngine: "speech",
+            transcriptionMilliseconds: 10,
+            analysisMilliseconds: 20,
+            cleanupFellBack: false))
+
+        let viewModel = MenubarViewModel(store: store, now: { now })
+        try viewModel.reload()
+        viewModel.searchQuery = "words"
+        try viewModel.setSearchAllDays(true)
+        viewModel.toggleExpanded(id: "edit")
+
+        try viewModel.saveCleanedTranscript(id: "edit", cleanedTranscript: "raw words revised")
+
+        XCTAssertTrue(viewModel.searchAllDays)
+        XCTAssertEqual(viewModel.dayHeading, "Today")
+        XCTAssertEqual(viewModel.searchQuery, "words")
+        XCTAssertEqual(viewModel.expandedEntryID, "edit")
+        XCTAssertEqual(viewModel.wordCountToday, 3)
+        let updated = try XCTUnwrap(viewModel.visibleEntries.first { $0.id == "edit" })
+        XCTAssertEqual(updated.cleanedTranscript, "raw words revised")
+        XCTAssertEqual(updated.rawTranscript, "um raw words")
+        XCTAssertEqual(updated.sentimentScore, 0.4)
+        XCTAssertEqual(updated.thematicTags, ["gratitude"])
+        XCTAssertFalse(updated.isHighRisk)
+        XCTAssertEqual(updated.ollamaModel, "llama3.2")
+        XCTAssertEqual(updated.promptVersion, "1")
+        XCTAssertEqual(updated.speechEngine, "speech")
+        XCTAssertEqual(updated.transcriptionMilliseconds, 10)
+        XCTAssertEqual(updated.analysisMilliseconds, 20)
+        XCTAssertFalse(updated.cleanupFellBack)
     }
 
     private func makeEntry(

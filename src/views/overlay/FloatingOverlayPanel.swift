@@ -57,31 +57,36 @@ final class FloatingOverlayPanel {
         phase: OverlayPhase,
         amplitude: Double,
         isLatched: Bool? = nil,
-        offersRecovery: Bool = false)
+        offersRecovery: Bool = false,
+        pendingAudioURL: URL? = nil)
     {
         viewState.update(
             phase: phase,
             amplitude: amplitude,
             isLatched: isLatched,
-            offersRecovery: offersRecovery)
+            offersRecovery: offersRecovery,
+            pendingAudioURL: pendingAudioURL)
 
         guard phase != .hidden else {
             hide()
             return
         }
 
-        let failedWithRecovery: Bool
-        if case .failed = phase {
-            failedWithRecovery = offersRecovery
+        let allowClicks: Bool
+        if phase == .recording {
+            allowClicks = true
+        } else if case .failed = phase {
+            allowClicks = offersRecovery || pendingAudioURL != nil
         } else {
-            failedWithRecovery = false
+            allowClicks = false
         }
-        panel.ignoresMouseEvents = phase != .recording && !failedWithRecovery
+        panel.ignoresMouseEvents = !allowClicks
         syncPanelFrame()
         panel.orderFrontRegardless()
     }
 
     func hide() {
+        viewState.stopPlayback()
         panel.ignoresMouseEvents = true
         panel.orderOut(nil)
     }
@@ -110,7 +115,7 @@ final class FloatingOverlayPanel {
     }
 }
 
-/// Passes clicks through the island except the expand control and latch stop.
+/// Passes clicks through the island except overlay controls (`som-overlay-` buttons).
 private final class OverlayHitTestingHostingView<Content: View>: NSHostingView<Content> {
     override func hitTest(_ point: NSPoint) -> NSView? {
         guard let hit = super.hitTest(point), hit !== self else { return nil }

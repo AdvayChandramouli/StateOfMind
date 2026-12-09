@@ -65,13 +65,70 @@ final class OverlayControllerTests: XCTestCase {
         XCTAssertEqual(OverlayCopy.recordingCaption(latched: false), "Recording")
         XCTAssertEqual(OverlayCopy.recordingCaption(latched: true), "Recording · tap fn to stop")
         XCTAssertTrue(OverlayCopy.starterQuestions.contains("What's something on your mind?"))
+        XCTAssertEqual(OverlayCopy.starterQuestions[0], "What's something on your mind?")
+        XCTAssertEqual(OverlayCopy.starterQuestions[1], "What felt heavy today?")
+    }
+
+    func testNextStarterQuestionStaysInRecording() {
+        let state = OverlayViewState()
+        var latchStops = 0
+        state.onLatchStop = { latchStops += 1 }
+        state.update(phase: .recording, amplitude: 0.2, isLatched: true)
+        state.toggleExpanded()
+
+        XCTAssertEqual(state.currentStarterQuestion, "What's something on your mind?")
+        XCTAssertEqual(state.phase, .recording)
+
+        state.showNextStarterQuestion()
+
+        XCTAssertEqual(state.currentStarterQuestion, "What felt heavy today?")
+        XCTAssertEqual(state.starterQuestionIndex, 1)
+        XCTAssertEqual(state.phase, .recording)
+        XCTAssertTrue(state.isExpanded)
+        XCTAssertTrue(state.isLatched)
+        XCTAssertEqual(latchStops, 0)
     }
 
     func testShowKeepsExistingCallSiteAndAcceptsLatched() {
         let panel = FloatingOverlayPanel()
         panel.show(phase: .recording, amplitude: 0.3)
         panel.show(phase: .recording, amplitude: 0.3, isLatched: true)
+        panel.show(
+            phase: .failed("Could not save"),
+            amplitude: 0,
+            offersRecovery: true,
+            pendingAudioURL: URL(fileURLWithPath: "/tmp/audio.caf"))
         panel.hide()
+    }
+
+    func testPlayPendingClipDoesNotRetryDiscardOrChangePhase() {
+        let state = OverlayViewState()
+        var retries = 0
+        var discards = 0
+        state.onRetry = { retries += 1 }
+        state.onDiscard = { discards += 1 }
+        let url = URL(fileURLWithPath: "/tmp/stateofmind-missing-clip.caf")
+        state.update(
+            phase: .failed("Could not save"),
+            amplitude: 0,
+            offersRecovery: true,
+            pendingAudioURL: url)
+
+        XCTAssertEqual(state.phase, .failed("Could not save"))
+        XCTAssertTrue(state.canPlayPendingClip)
+        XCTAssertEqual(state.pendingAudioURL, url)
+
+        state.playPendingClip()
+        XCTAssertEqual(state.phase, .failed("Could not save"))
+        XCTAssertEqual(retries, 0)
+        XCTAssertEqual(discards, 0)
+
+        state.stopPlayback()
+        XCTAssertEqual(state.phase, .failed("Could not save"))
+        XCTAssertFalse(state.isPlayingPendingClip)
+        XCTAssertEqual(retries, 0)
+        XCTAssertEqual(discards, 0)
+        XCTAssertTrue(state.showsRecovery)
     }
 
     func testEnterFailedSetsFailedPhase() {

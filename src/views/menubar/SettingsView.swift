@@ -13,6 +13,7 @@ struct SettingsView: View {
     @State private var showSavedFeedback = false
     @State private var healthRows: [SetupHealthRow] = []
     @State private var isCheckingHealth = false
+    @State private var pathsExpanded = false
     @State private var confirmErase = false
     @State private var settingsMessage: String?
 
@@ -40,34 +41,6 @@ struct SettingsView: View {
 
             Form {
                 Section {
-                    LabeledContent("Hotkey", value: AppConfigSnapshot.hotkeyLabel)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section {
-                    TextField(
-                        "Whisper binary",
-                        text: $prefs.whisperBin,
-                        prompt: Text(whisperBinPrompt))
-                    TextField(
-                        "Whisper model",
-                        text: $prefs.whisperModel,
-                        prompt: Text(whisperModelPrompt))
-                } header: {
-                    Text("Speech-to-text")
-                } footer: {
-                    Text(
-                        "Set STATEOFMIND_WHISPER_BIN / STATEOFMIND_WHISPER_MODEL as env vars to override saved values.")
-                }
-
-                Section {
-                    TextField("Model", text: $prefs.ollamaModel, prompt: Text(prefs.resolvedOllamaModel))
-                    TextField("URL", text: $prefs.ollamaURL, prompt: Text(prefs.resolvedOllamaURL))
-                } header: {
-                    Text("Ollama")
-                }
-
-                Section {
                     if isCheckingHealth {
                         HStack(spacing: 8) {
                             ProgressView()
@@ -86,6 +59,11 @@ struct SettingsView: View {
                                     .foregroundStyle(.secondary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
+                            if shouldOfferSystemSettings(for: row) {
+                                Button("Open System Settings") {
+                                    openSystemSettings(for: row)
+                                }
+                            }
                         }
                     }
                     Button("Check") {
@@ -94,6 +72,29 @@ struct SettingsView: View {
                     .disabled(isCheckingHealth)
                 } header: {
                     Text("Setup")
+                }
+
+                Section {
+                    LabeledContent("Hotkey", value: AppConfigSnapshot.hotkeyLabel)
+                        .foregroundStyle(.secondary)
+                }
+
+                Section {
+                    DisclosureGroup("Paths", isExpanded: $pathsExpanded) {
+                        TextField(
+                            "Whisper binary",
+                            text: $prefs.whisperBin,
+                            prompt: Text(whisperBinPrompt))
+                        TextField(
+                            "Whisper model",
+                            text: $prefs.whisperModel,
+                            prompt: Text(whisperModelPrompt))
+                        TextField("Model", text: $prefs.ollamaModel, prompt: Text(prefs.resolvedOllamaModel))
+                        TextField("URL", text: $prefs.ollamaURL, prompt: Text(prefs.resolvedOllamaURL))
+                    }
+                } footer: {
+                    Text(
+                        "Set STATEOFMIND_WHISPER_BIN / STATEOFMIND_WHISPER_MODEL as env vars to override saved values.")
                 }
 
                 Section {
@@ -162,6 +163,25 @@ struct SettingsView: View {
         isCheckingHealth = true
         healthRows = await SetupHealth.check(prefs: prefs)
         isCheckingHealth = false
+    }
+
+    private func shouldOfferSystemSettings(for row: SetupHealthRow) -> Bool {
+        guard row.status == .missing || row.status == .error else { return false }
+        return row.name == SetupHealth.microphoneName || row.name == SetupHealth.accessibilityName
+    }
+
+    private func openSystemSettings(for row: SetupHealthRow) {
+        let urlString: String
+        switch row.name {
+        case SetupHealth.microphoneName:
+            urlString = "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
+        case SetupHealth.accessibilityName:
+            urlString = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+        default:
+            return
+        }
+        guard let url = URL(string: urlString) else { return }
+        NSWorkspace.shared.open(url)
     }
 
     /// Writes only after the user picks a path. Cancel leaves the disk untouched.
