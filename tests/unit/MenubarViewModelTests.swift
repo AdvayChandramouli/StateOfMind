@@ -356,19 +356,139 @@ final class MenubarViewModelTests: XCTestCase {
         XCTAssertFalse(updated.cleanupFellBack)
     }
 
+    func testSelectDayLoadsThatDayAndTurnsSearchAllOff() throws {
+        let cal = Calendar.current
+        let now = Date()
+        let threeDaysAgo = try XCTUnwrap(cal.date(byAdding: .day, value: -3, to: now))
+        try store.insert(makeEntry(id: "today", timestamp: now, cleanedTranscript: "today note"))
+        try store.insert(makeEntry(
+            id: "older",
+            timestamp: threeDaysAgo,
+            cleanedTranscript: "older day note",
+            sentimentScore: 0.4))
+
+        let viewModel = MenubarViewModel(store: store, now: { now })
+        try viewModel.reload()
+        try viewModel.setSearchAllDays(true)
+        XCTAssertTrue(viewModel.searchAllDays)
+        XCTAssertEqual(Set(viewModel.visibleEntries.map(\.id)), ["today", "older"])
+
+        try viewModel.selectDay(threeDaysAgo)
+
+        XCTAssertFalse(viewModel.searchAllDays)
+        XCTAssertTrue(cal.isDate(viewModel.selectedDay, inSameDayAs: threeDaysAgo))
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["older"])
+        XCTAssertTrue(viewModel.canSelectNextDay)
+        XCTAssertEqual(viewModel.averageSentiment, 0.4)
+
+        try viewModel.selectDay(now)
+        XCTAssertFalse(viewModel.canSelectNextDay)
+        XCTAssertEqual(viewModel.dayHeading, "Today")
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["today"])
+    }
+
+    func testPinningASecondIdReplacesPublishedPinnedEntry() throws {
+        try store.insert(makeEntry(id: "first", cleanedTranscript: "keep this first line"))
+        try store.insert(makeEntry(id: "second", cleanedTranscript: "keep this second line"))
+
+        let viewModel = MenubarViewModel(store: store)
+        try viewModel.reload()
+        XCTAssertNil(viewModel.pinnedEntry)
+
+        try viewModel.pinEntry(id: "first")
+        XCTAssertEqual(viewModel.pinnedEntry?.id, "first")
+
+        try viewModel.pinEntry(id: "second")
+        XCTAssertEqual(viewModel.pinnedEntry?.id, "second")
+        XCTAssertEqual(try store.pinnedEntry()?.id, "second")
+
+        try viewModel.clearPinnedEntry()
+        XCTAssertNil(viewModel.pinnedEntry)
+        XCTAssertNil(try store.pinnedEntry())
+    }
+
+    func testOpeningResurfacedNoteSelectsItsDay() throws {
+        let cal = Calendar.current
+        let now = Date()
+        let lastWeek = try XCTUnwrap(cal.date(byAdding: .day, value: -7, to: now))
+        try store.insert(makeEntry(id: "today", timestamp: now, cleanedTranscript: "today note"))
+        try store.insert(makeEntry(
+            id: "last-week",
+            timestamp: lastWeek,
+            cleanedTranscript: "the same walk around the lake"))
+
+        let viewModel = MenubarViewModel(store: store, now: { now })
+        try viewModel.reload()
+        let note = try XCTUnwrap(viewModel.resurfacedNote)
+        XCTAssertEqual(note.entryID, "last-week")
+        XCTAssertTrue(cal.isDate(note.day, inSameDayAs: lastWeek))
+
+        try viewModel.setSearchAllDays(true)
+        XCTAssertTrue(viewModel.searchAllDays)
+
+        try viewModel.selectDay(note.day)
+
+        XCTAssertFalse(viewModel.searchAllDays)
+        XCTAssertTrue(cal.isDate(viewModel.selectedDay, inSameDayAs: lastWeek))
+        XCTAssertEqual(viewModel.visibleEntries.map(\.id), ["last-week"])
+        XCTAssertTrue(viewModel.canSelectNextDay)
+    }
+
+    func testReloadPublishesWeekPinAndResurfaceAndSelectsToday() throws {
+        let cal = Calendar.current
+        let now = Date()
+        let yesterday = try XCTUnwrap(cal.date(byAdding: .day, value: -1, to: now))
+        let lastWeek = try XCTUnwrap(cal.date(byAdding: .day, value: -7, to: now))
+        try store.insert(makeEntry(
+            id: "today",
+            timestamp: now,
+            cleanedTranscript: "today line",
+            sentimentScore: 0.5))
+        try store.insert(makeEntry(
+            id: "yesterday",
+            timestamp: yesterday,
+            cleanedTranscript: "yesterday line",
+            sentimentScore: -0.4))
+        try store.insert(makeEntry(
+            id: "last-week",
+            timestamp: lastWeek,
+            cleanedTranscript: "a note from last week"))
+
+        let viewModel = MenubarViewModel(store: store, now: { now })
+        try viewModel.reload()
+        try viewModel.pinEntry(id: "today")
+        try viewModel.selectDay(yesterday)
+        try viewModel.setSearchAllDays(true)
+        XCTAssertTrue(viewModel.searchAllDays)
+        XCTAssertEqual(viewModel.dayHeading, "Yesterday")
+
+        try viewModel.reload()
+
+        XCTAssertFalse(viewModel.searchAllDays)
+        XCTAssertEqual(viewModel.dayHeading, "Today")
+        XCTAssertEqual(viewModel.weekMoods.count, 7)
+        let lastBead = try XCTUnwrap(viewModel.weekMoods.last)
+        XCTAssertTrue(cal.isDate(lastBead.day, inSameDayAs: now))
+        XCTAssertEqual(viewModel.pinnedEntry?.id, "today")
+        XCTAssertEqual(viewModel.resurfacedNote?.entryID, "last-week")
+        XCTAssertEqual(viewModel.averageSentiment, 0.5)
+        XCTAssertFalse(viewModel.canSelectNextDay)
+    }
+
     private func makeEntry(
         id: String = UUID().uuidString,
         timestamp: Date = .now,
         cleanedTranscript: String = "Cleaned words here",
         tags: [String] = ["uncertainty"],
-        isHighRisk: Bool = false) -> JournalEntry
+        isHighRisk: Bool = false,
+        sentimentScore: Double = 0) -> JournalEntry
     {
         JournalEntry(
             id: id,
             timestamp: timestamp,
             rawTranscript: "raw",
             cleanedTranscript: cleanedTranscript,
-            sentimentScore: 0,
+            sentimentScore: sentimentScore,
             thematicTags: tags,
             audioDurationSeconds: 1,
             isHighRisk: isHighRisk)

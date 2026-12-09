@@ -69,6 +69,10 @@
 		A10000830010EEE200F7E839 /* SetupHealthTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000820010EEE200F7E839 /* SetupHealthTests.swift */; };
 		A10000850010EEE200F7E839 /* JournalExportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000840010EEE200F7E839 /* JournalExportTests.swift */; };
 		A10000870010EEE200F7E839 /* PendingTakeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000860010EEE200F7E839 /* PendingTakeTests.swift */; };
+		A10000890010EEE200F7E839 /* LivingAtmosphere.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000880010EEE200F7E839 /* LivingAtmosphere.swift */; };
+		A100008B0010EEE200F7E839 /* LivingBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100008A0010EEE200F7E839 /* LivingBackground.swift */; };
+		A100008D0010EEE200F7E839 /* ReflectionPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100008C0010EEE200F7E839 /* ReflectionPrompt.swift */; };
+		A100008F0010EEE200F7E839 /* LivingAtmosphereTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100008E0010EEE200F7E839 /* LivingAtmosphereTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -151,6 +155,10 @@
 		A10000820010EEE200F7E839 /* SetupHealthTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SetupHealthTests.swift; path = tests/unit/SetupHealthTests.swift; sourceTree = "<group>"; };
 		A10000840010EEE200F7E839 /* JournalExportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = JournalExportTests.swift; path = tests/unit/JournalExportTests.swift; sourceTree = "<group>"; };
 		A10000860010EEE200F7E839 /* PendingTakeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PendingTakeTests.swift; path = tests/unit/PendingTakeTests.swift; sourceTree = "<group>"; };
+		A10000880010EEE200F7E839 /* LivingAtmosphere.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LivingAtmosphere.swift; path = src/views/theme/LivingAtmosphere.swift; sourceTree = "<group>"; };
+		A100008A0010EEE200F7E839 /* LivingBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LivingBackground.swift; path = src/views/theme/LivingBackground.swift; sourceTree = "<group>"; };
+		A100008C0010EEE200F7E839 /* ReflectionPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ReflectionPrompt.swift; path = src/services/llm/ReflectionPrompt.swift; sourceTree = "<group>"; };
+		A100008E0010EEE200F7E839 /* LivingAtmosphereTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LivingAtmosphereTests.swift; path = tests/unit/LivingAtmosphereTests.swift; sourceTree = "<group>"; };
 		D086D2A23010EEE200F7E839 /* StateOfMind.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StateOfMind.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D086D2B13010EEE300F7E839 /* StateOfMindTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StateOfMindTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D086D2BB3010EEE300F7E839 /* StateOfMindUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StateOfMindUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -280,6 +288,7 @@
 			children = (
 				A100001C0010EEE200F7E839 /* OllamaPrompt.swift */,
 				A100001E0010EEE200F7E839 /* OllamaClient.swift */,
+				A100008C0010EEE200F7E839 /* ReflectionPrompt.swift */,
 				A10000480010EEE200F7E839 /* TranscriptCleanup.swift */,
 				A10000720010EEE200F7E839 /* OllamaLifecycle.swift */,
 			);
@@ -327,6 +336,8 @@
 			children = (
 				A10000600010EEE200F7E839 /* CalmPalette.swift */,
 				A10000620010EEE200F7E839 /* GlassCardModifier.swift */,
+				A10000880010EEE200F7E839 /* LivingAtmosphere.swift */,
+				A100008A0010EEE200F7E839 /* LivingBackground.swift */,
 				A10000640010EEE200F7E839 /* WrappingHStack.swift */,
 			);
 			name = theme;
@@ -405,6 +416,7 @@
 				A10000820010EEE200F7E839 /* SetupHealthTests.swift */,
 				A10000840010EEE200F7E839 /* JournalExportTests.swift */,
 				A10000860010EEE200F7E839 /* PendingTakeTests.swift */,
+				A100008E0010EEE200F7E839 /* LivingAtmosphereTests.swift */,
 			);
 			name = unit;
 			sourceTree = "<group>";
@@ -574,6 +586,7 @@
 				A100001B0010EEE200F7E839 /* OllamaAnalysis.swift in Sources */,
 				A100001D0010EEE200F7E839 /* OllamaPrompt.swift in Sources */,
 				A100001F0010EEE200F7E839 /* OllamaClient.swift in Sources */,
+				A100008D0010EEE200F7E839 /* ReflectionPrompt.swift in Sources */,
 				A10000490010EEE200F7E839 /* TranscriptCleanup.swift in Sources */,
 				A10000250010EEE200F7E839 /* AudioRecorder.swift in Sources */,
 				A10000290010EEE200F7E839 /* TranscriptionServing.swift in Sources */,
@@ -593,6 +606,8 @@
 				A10000570010EEE200F7E839 /* OnboardingWindowController.swift in Sources */,
 				A10000610010EEE200F7E839 /* CalmPalette.swift in Sources */,
 				A10000630010EEE200F7E839 /* GlassCardModifier.swift in Sources */,
+				A10000890010EEE200F7E839 /* LivingAtmosphere.swift in Sources */,
+				A100008B0010EEE200F7E839 /* LivingBackground.swift in Sources */,
 				A10000650010EEE200F7E839 /* WrappingHStack.swift in Sources */,
 				A10000670010EEE200F7E839 /* SettingsWindowController.swift in Sources */,
 				A10000710010EEE200F7E839 /* CaptureSession.swift in Sources */,
@@ -630,6 +645,7 @@
 				A10000830010EEE200F7E839 /* SetupHealthTests.swift in Sources */,
 				A10000850010EEE200F7E839 /* JournalExportTests.swift in Sources */,
 				A10000870010EEE200F7E839 /* PendingTakeTests.swift in Sources */,
+				A100008F0010EEE200F7E839 /* LivingAtmosphereTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

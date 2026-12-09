@@ -18,119 +18,130 @@ struct SettingsView: View {
     @State private var settingsMessage: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Settings")
-                    .font(.headline)
-                Spacer()
-                if showSavedFeedback {
-                    Text("Saved")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .transition(.opacity)
-                }
-                Button("Done") {
-                    withAnimation { showSavedFeedback = true }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                        finish()
-                    }
-                }
-                .keyboardShortcut(.defaultAction)
-            }
-            .padding(.bottom, 12)
+        ZStack {
+            LivingBackground(
+                atmosphere: LivingAtmosphere.make(now: .now, averageSentiment: nil))
+                .ignoresSafeArea()
 
-            Form {
-                Section {
-                    if isCheckingHealth {
-                        HStack(spacing: 8) {
-                            ProgressView()
-                                .controlSize(.small)
-                            Text("Checking…")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text("Settings")
+                        .font(.headline)
+                    Spacer()
+                    if showSavedFeedback {
+                        Text("Saved")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .transition(.opacity)
+                    }
+                    Button("Done") {
+                        withAnimation { showSavedFeedback = true }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                            finish()
                         }
                     }
-                    ForEach(healthRows, id: \.name) { row in
-                        VStack(alignment: .leading, spacing: 2) {
-                            LabeledContent(row.name, value: row.status.rawValue)
-                            if !row.hint.isEmpty {
-                                Text(row.hint)
+                    .keyboardShortcut(.defaultAction)
+                }
+                .padding(.bottom, 12)
+
+                Form {
+                    Section {
+                        if isCheckingHealth {
+                            HStack(spacing: 8) {
+                                ProgressView()
+                                    .controlSize(.small)
+                                Text("Checking…")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
                             }
-                            if shouldOfferSystemSettings(for: row) {
-                                Button("Open System Settings") {
-                                    openSystemSettings(for: row)
+                        }
+                        ForEach(healthRows, id: \.name) { row in
+                            VStack(alignment: .leading, spacing: 2) {
+                                LabeledContent(row.name, value: row.status.rawValue)
+                                if !row.hint.isEmpty {
+                                    Text(row.hint)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                if shouldOfferSystemSettings(for: row) {
+                                    Button("Open System Settings") {
+                                        openSystemSettings(for: row)
+                                    }
                                 }
                             }
                         }
+                        Button("Check") {
+                            Task { await refreshHealth() }
+                        }
+                        .modifier(SettingsGlassButtonStyle())
+                        .disabled(isCheckingHealth)
+                    } header: {
+                        Text("Setup")
                     }
-                    Button("Check") {
-                        Task { await refreshHealth() }
-                    }
-                    .disabled(isCheckingHealth)
-                } header: {
-                    Text("Setup")
-                }
 
-                Section {
-                    LabeledContent("Hotkey", value: AppConfigSnapshot.hotkeyLabel)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section {
-                    DisclosureGroup("Paths", isExpanded: $pathsExpanded) {
-                        TextField(
-                            "Whisper binary",
-                            text: $prefs.whisperBin,
-                            prompt: Text(whisperBinPrompt))
-                        TextField(
-                            "Whisper model",
-                            text: $prefs.whisperModel,
-                            prompt: Text(whisperModelPrompt))
-                        TextField("Model", text: $prefs.ollamaModel, prompt: Text(prefs.resolvedOllamaModel))
-                        TextField("URL", text: $prefs.ollamaURL, prompt: Text(prefs.resolvedOllamaURL))
-                    }
-                } footer: {
-                    Text(
-                        "Set STATEOFMIND_WHISPER_BIN / STATEOFMIND_WHISPER_MODEL as env vars to override saved values.")
-                }
-
-                Section {
-                    Button("Export JSON…") {
-                        presentExport(isJSON: true)
-                    }
-                    .disabled(exportJSON == nil)
-                    Button("Export Markdown…") {
-                        presentExport(isJSON: false)
-                    }
-                    .disabled(exportMarkdown == nil)
-                    Button("Erase Journal…", role: .destructive) {
-                        confirmErase = true
-                    }
-                    .disabled(eraseJournal == nil)
-                    if let settingsMessage {
-                        Text(settingsMessage)
-                            .font(.caption)
+                    Section {
+                        LabeledContent("Hotkey", value: AppConfigSnapshot.hotkeyLabel)
                             .foregroundStyle(.secondary)
                     }
-                } header: {
-                    Text("Journal")
-                }
 
-                Section {
-                    Button("Show Walkthrough…") {
-                        onShowWalkthrough?()
+                    Section {
+                        DisclosureGroup("Paths", isExpanded: $pathsExpanded) {
+                            TextField(
+                                "Whisper binary",
+                                text: $prefs.whisperBin,
+                                prompt: Text(whisperBinPrompt))
+                            TextField(
+                                "Whisper model",
+                                text: $prefs.whisperModel,
+                                prompt: Text(whisperModelPrompt))
+                            TextField("Model", text: $prefs.ollamaModel, prompt: Text(prefs.resolvedOllamaModel))
+                            TextField("URL", text: $prefs.ollamaURL, prompt: Text(prefs.resolvedOllamaURL))
+                        }
+                    } footer: {
+                        Text(
+                            "Set STATEOFMIND_WHISPER_BIN / STATEOFMIND_WHISPER_MODEL as env vars to override saved values.")
                     }
-                    .accessibilityLabel("Show onboarding walkthrough")
-                } footer: {
-                    Text("Drag the menubar icon toward the system status cluster; macOS remembers its position.")
+
+                    Section {
+                        Button("Export JSON…") {
+                            presentExport(isJSON: true)
+                        }
+                        .modifier(SettingsGlassButtonStyle())
+                        .disabled(exportJSON == nil)
+                        Button("Export Markdown…") {
+                            presentExport(isJSON: false)
+                        }
+                        .modifier(SettingsGlassButtonStyle())
+                        .disabled(exportMarkdown == nil)
+                        Button("Erase Journal…", role: .destructive) {
+                            confirmErase = true
+                        }
+                        .modifier(SettingsGlassButtonStyle())
+                        .disabled(eraseJournal == nil)
+                        if let settingsMessage {
+                            Text(settingsMessage)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    } header: {
+                        Text("Journal")
+                    }
+
+                    Section {
+                        Button("Show Walkthrough…") {
+                            onShowWalkthrough?()
+                        }
+                        .accessibilityLabel("Show onboarding walkthrough")
+                    } footer: {
+                        Text("Drag the menubar icon toward the system status cluster; macOS remembers its position.")
+                    }
                 }
+                .formStyle(.grouped)
+                .scrollContentBackground(.hidden)
             }
-            .formStyle(.grouped)
+            .padding(16)
         }
-        .padding(16)
         .frame(width: 400, height: 680)
         .confirmationDialog(
             "Erase journal?",
@@ -232,5 +243,15 @@ struct SettingsView: View {
     private var whisperModelPrompt: String {
         let resolved = prefs.resolvedWhisperModel
         return resolved.isEmpty ? AppConfigSnapshot.whisperUnsetDisplay : resolved
+    }
+}
+
+private struct SettingsGlassButtonStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content.buttonStyle(.glass)
+        } else {
+            content.buttonStyle(.bordered)
+        }
     }
 }

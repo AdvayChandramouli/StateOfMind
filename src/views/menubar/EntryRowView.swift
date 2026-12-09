@@ -8,6 +8,7 @@ struct EntryRowView: View {
     var onSelectTag: (String) -> Void = { _ in }
     var onDelete: () -> Void = {}
     var onSaveCleaned: (String) -> Void = { _ in }
+    var onPin: () -> Void = {}
 
     @State private var isConfirmingDelete = false
     @State private var isEditingCleaned = false
@@ -101,6 +102,12 @@ struct EntryRowView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if let reflectionCaption {
+                Text(reflectionCaption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -150,6 +157,9 @@ struct EntryRowView: View {
                     .controlSize(.small)
                     .accessibilityLabel("Edit cleaned transcript")
             }
+            Button("Keep this line", action: onPin)
+                .buttonStyle(.borderless)
+                .controlSize(.small)
             Spacer()
             if isEditingCleaned {
                 Button("Save", action: saveCleanedEdit)
@@ -204,6 +214,11 @@ struct EntryRowView: View {
         }
         guard !parts.isEmpty else { return nil }
         return parts.joined(separator: " · ")
+    }
+
+    private var reflectionCaption: String? {
+        let trimmed = entry.reflection.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     private func beginCleanedEdit() {

@@ -19,6 +19,9 @@ struct MenuBarView: View {
             }
 
             stats
+            weekRibbon
+            pinnedLine
+            resurfacedCard
             Divider()
 
             dayHeader
@@ -27,6 +30,7 @@ struct MenuBarView: View {
 
             Divider()
             footer
+                .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
         }
         .padding(12)
@@ -34,6 +38,9 @@ struct MenuBarView: View {
         .frame(height: isListExpanded ? panelMaxHeight : nil)
         .frame(maxHeight: panelMaxHeight)
         .clipped()
+        .background {
+            LivingBackground(atmosphere: livingAtmosphere)
+        }
         .onAppear(perform: reload)
         .onChange(of: viewModel.searchQuery) { _, _ in
             refreshSearchResultsIfNeeded()
@@ -145,7 +152,8 @@ struct MenuBarView: View {
                                 onDelete: { deleteEntry(entry) },
                                 onSaveCleaned: { text in
                                     saveCleanedTranscript(id: entry.id, cleanedTranscript: text)
-                                })
+                                },
+                                onPin: { pinEntry(id: entry.id) })
                             if entry.id != viewModel.visibleEntries.last?.id {
                                 Divider()
                             }
@@ -156,9 +164,10 @@ struct MenuBarView: View {
         }
         .frame(
             maxWidth: .infinity,
-            minHeight: listHeight,
+            minHeight: 0,
             idealHeight: listHeight,
             maxHeight: isListExpanded ? .infinity : listHeight)
+        .layoutPriority(-1)
     }
 
     private var footer: some View {
@@ -272,6 +281,129 @@ struct MenuBarView: View {
             set: { setSearchAllDays($0) })
     }
 
+    private var livingAtmosphere: LivingAtmosphere {
+        LivingAtmosphere.make(now: Date(), averageSentiment: viewModel.averageSentiment)
+    }
+
+    // MARK: - Week, pin, resurface
+
+    @ViewBuilder
+    private var weekRibbon: some View {
+        if #available(macOS 26.0, *) {
+            GlassEffectContainer(spacing: 8) {
+                weekBeadRow
+            }
+        } else {
+            weekBeadRow
+        }
+    }
+
+    private var weekBeadRow: some View {
+        HStack(spacing: 6) {
+            ForEach(viewModel.weekMoods, id: \.day) { mood in
+                weekBead(mood)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private func weekBead(_ mood: WeekDayMood) -> some View {
+        if #available(macOS 26.0, *) {
+            glassWeekBead(mood)
+        } else {
+            borderedWeekBead(mood)
+        }
+    }
+
+    @available(macOS 26.0, *)
+    private func glassWeekBead(_ mood: WeekDayMood) -> some View {
+        let tint = sentimentTint(mood.averageSentiment)
+        let glass: Glass = tint.map { .regular.tint($0).interactive() } ?? .regular.interactive()
+        return Button {
+            selectDay(mood.day)
+        } label: {
+            Text(weekdayInitial(mood.day))
+                .font(.caption2.weight(.semibold))
+                .frame(width: 26, height: 26)
+                .glassEffect(glass, in: Circle())
+                .overlay {
+                    if isSelectedDay(mood.day) {
+                        Circle()
+                            .strokeBorder(Color.primary.opacity(0.45), lineWidth: 1.5)
+                    }
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(beadAccessibilityLabel(mood))
+        .accessibilityAddTraits(isSelectedDay(mood.day) ? .isSelected : [])
+    }
+
+    private func borderedWeekBead(_ mood: WeekDayMood) -> some View {
+        Button {
+            selectDay(mood.day)
+        } label: {
+            Text(weekdayInitial(mood.day))
+                .font(.caption2.weight(.semibold))
+        }
+        .buttonStyle(.bordered)
+        .tint(sentimentTint(mood.averageSentiment) ?? Color.secondary)
+        .controlSize(.mini)
+        .accessibilityLabel(beadAccessibilityLabel(mood))
+        .accessibilityAddTraits(isSelectedDay(mood.day) ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var pinnedLine: some View {
+        if let pinned = viewModel.pinnedEntry {
+            HStack(alignment: .center, spacing: 8) {
+                Text(pinned.cleanedTranscript)
+                    .font(.callout)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button("Clear") {
+                    clearPinnedEntry()
+                }
+                .modifier(CompactControlButtonStyle())
+                .controlSize(.small)
+                .accessibilityLabel("Clear pinned line")
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .glassCard(cornerRadius: 12)
+        }
+    }
+
+    @ViewBuilder
+    private var resurfacedCard: some View {
+        if let note = viewModel.resurfacedNote {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(note.label)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Open") {
+                        selectDay(note.day)
+                    }
+                    .modifier(CompactControlButtonStyle())
+                    .controlSize(.small)
+                    .accessibilityLabel("Open \(note.label)")
+                }
+                Text(note.excerpt)
+                    .font(.callout)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard(cornerRadius: 12)
+        }
+    }
+
     // MARK: - Private
 
     private func reload() {
@@ -292,6 +424,69 @@ struct MenuBarView: View {
         } catch {
             NSLog("Unable to change journal day: %@", String(describing: error))
         }
+    }
+
+    private func selectDay(_ day: Date) {
+        do {
+            try viewModel.selectDay(day)
+        } catch {
+            NSLog("Unable to select journal day: %@", String(describing: error))
+        }
+    }
+
+    private func pinEntry(id: String) {
+        do {
+            try viewModel.pinEntry(id: id)
+        } catch {
+            NSLog("Unable to pin journal entry: %@", String(describing: error))
+        }
+    }
+
+    private func clearPinnedEntry() {
+        do {
+            try viewModel.clearPinnedEntry()
+        } catch {
+            NSLog("Unable to clear pinned entry: %@", String(describing: error))
+        }
+    }
+
+    private func isSelectedDay(_ day: Date) -> Bool {
+        Calendar.current.isDate(day, inSameDayAs: viewModel.selectedDay)
+    }
+
+    private func weekdayInitial(_ day: Date) -> String {
+        day.formatted(.dateTime.weekday(.narrow))
+    }
+
+    private func beadAccessibilityLabel(_ mood: WeekDayMood) -> String {
+        let weekday = mood.day.formatted(.dateTime.weekday(.wide))
+        guard let score = mood.averageSentiment else {
+            return "\(weekday), no entries"
+        }
+        return "\(weekday), \(sentimentWord(score))"
+    }
+
+    private func sentimentWord(_ score: Double) -> String {
+        if score >= 0.25 {
+            return "Positive"
+        }
+        if score <= -0.25 {
+            return "Heavy"
+        }
+        return "Steady"
+    }
+
+    private func sentimentTint(_ score: Double?) -> Color? {
+        guard let score else {
+            return nil
+        }
+        if score >= 0.25 {
+            return Color.calmTeal
+        }
+        if score <= -0.25 {
+            return Color.calmPink
+        }
+        return Color.calmBlue
     }
 
     private func deleteEntry(_ entry: JournalEntry) {
@@ -365,6 +560,16 @@ private struct DictationButtonStyle: ViewModifier {
             content.buttonStyle(.glassProminent)
         } else {
             content.buttonStyle(.borderedProminent)
+        }
+    }
+}
+
+private struct CompactControlButtonStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content.buttonStyle(.glass)
+        } else {
+            content.buttonStyle(.bordered)
         }
     }
 }
