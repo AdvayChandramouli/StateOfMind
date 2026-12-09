@@ -5,7 +5,7 @@
 [![Swift](https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white)](https://swift.org)
 [![License](https://img.shields.io/github/license/AdvayChandramouli/StateOfMind)](https://github.com/AdvayChandramouli/StateOfMind)
 
-**Hold a key. Speak. Done.** A menubar journal that turns voice into structured reflections — transcribed, cleaned, and tagged entirely on your Mac.
+**Hold a key. Speak. Come back.** A menubar journal that turns voice into structured reflections — transcribed, cleaned, and tagged entirely on your Mac — and keeps a week, a pinned line, and one question waiting when you return.
 
 No cloud. No account. No Dock icon. Just a quiet brain icon in the menu bar and a floating overlay when you’re thinking out loud.
 
@@ -17,14 +17,31 @@ Built as a privacy-first macOS PoC: native SwiftUI, menubar-native UX, and an on
 
 ## What you get
 
-- **Push-to-talk journaling** — Hold `fn` (Globe), speak, release. That’s the whole loop.
-- **Living feedback** — A bottom-center overlay shows recording → refining → saved (or a clear error), with availability-gated glass on macOS 26 and material fallback on earlier systems.
-- **On-device AI** — Whisper when configured, Apple Speech as fallback, Ollama for cleanup and tags (`llama3.2` by default).
-- **Menubar dashboard** — Contained ~340pt feed with streak, word count, wrapping theme tags, and a reserved error slot that doesn’t reflow the panel.
-- **Settings window** — Editable Whisper/Ollama prefs in a real `NSWindow` (not a clipped menubar sheet); walkthrough reopenable from there.
-- **Calm accents** — Teal / pink / blue tokens for subtle UI tint; deeper system `AccentColor` for prominent controls. One-tone app icon ships in the asset catalog.
-- **Safety cue** — A 988 banner when high-risk signals show up in the last 24 hours.
-- **First-run walkthrough** — Permissions and how-to with glass cards; reopenable from Settings.
+- **Push-to-talk, or a latch** — Hold `fn` (Globe) and release to save. A double-tap latches until the next tap. The island shows one starter question at a time and does not stop the take.
+- **Living room** — The menubar and Settings sit on a slow time-of-day wash. The menubar also tints from the selected day’s mood. macOS 26 uses Liquid Glass. Earlier macOS keeps material. Reduce Transparency is opaque. Reduce Motion stays still.
+- **A week you can touch** — Seven days, ending today. A tap opens that day. Empty days stay quiet.
+- **One question back** — After cleanup, a second local call may store one short question in your words. If it fails, the entry still saves.
+- **Something you already said** — Last week wins, otherwise a year ago. Open jumps to that day.
+- **Keep a line** — One cleaned sentence can sit at the top until you replace it or clear it. Erase removes it with the journal.
+- **A journal you can read** — Day paging, search this day or every day, tag filters, one expanded row, and an edit that changes only the cleaned text. Retry and Discard stay on a failed take, without a new recording.
+- **On-device AI** — Whisper when configured, Apple Speech as fallback, Ollama for cleanup and the reflection question (`llama3.2` by default). The app can start a local Ollama and, on quit, stops only a process it spawned.
+- **Settings** — Health for the microphone, Accessibility, Whisper, and Ollama, then export JSON or Markdown, then erase. Cancel on the save panel writes nothing. Erase does not clear preferences.
+- **Safety cue** — A 988 banner when a high-risk signal shows up in the last 24 hours, and it says why.
+- **First-run walkthrough** — Permissions and how-to; reopenable from Settings.
+
+## A look inside
+
+Sample entries, so the pictures are safe to share. The panel is about 340 points wide. The day’s rows, search, and footer sit under the cards shown here.
+
+![Menubar with a week ribbon, a pinned line, and a note from last week](screenshots/menubar.png)
+
+Hold `fn` and the island stays out of the way. Expand it for one question. Next does not stop the recording.
+
+![Recording island with a starter question](screenshots/overlay.png)
+
+Settings opens on the same wash, health first. Paths stay collapsed until you need them.
+
+![Settings with setup health, paths, and export](screenshots/settings.png)
 
 ## How it works
 
@@ -62,7 +79,8 @@ flowchart TD
     subgraph Analysis ["Step 3: AI Analysis & Journaling"]
         direction TB
         Transcript --> Ollama[<b>Ollama AI</b><br/>Analyzes sentiment, tags & risk]:::blue
-        Ollama --> JournalEntry[<b>Journal Entry</b><br/>Combines raw & cleaned text]:::blue
+        Ollama --> Reflect[<b>One question back</b><br/>Optional. Never blocks the save]:::teal
+        Reflect --> JournalEntry[<b>Journal Entry</b><br/>Cleaned text, plus a question if there is one]:::blue
         JournalEntry --> LocalStore[(<b>SwiftData Store</b><br/>Saves locally)]:::blue
     end
 
@@ -119,7 +137,7 @@ make run    # or: make build / make test / make clean
 
 If `xcpretty` is missing, `make` still prints full `xcodebuild` output. Prefer direct `xcodebuild` when debugging builds.
 
-The app lives in the menubar only (`LSUIElement`). Hold **`fn`**, speak, release — then open the brain icon to see today’s entries. Use **Settings…** for Whisper/Ollama paths and to reopen the walkthrough.
+The app lives in the menubar only (`LSUIElement`). Hold **`fn`**, speak, release — or double-tap to latch. Open the brain icon for today, the week, a pinned line, and anything that resurfaces. Use **Settings…** for health, export, erase, and the walkthrough.
 
 > Grant **Accessibility** (and Input Monitoring if prompted) so `fn` works while other apps are focused.
 
@@ -132,4 +150,4 @@ tests/unit|ui                             # unit + UI tests
 
 ## Out of scope (PoC)
 
-Cloud sync, accounts, multi-day analytics, remappable hotkeys, and a full-window app shell — intentionally deferred.
+Cloud sync, accounts, charts beyond the seven-day ribbon, remappable hotkeys, and a full-window app shell — intentionally deferred. Export does not yet include the reflection question or the pin.
