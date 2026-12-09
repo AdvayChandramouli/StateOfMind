@@ -1,18 +1,5 @@
 import Foundation
 
-protocol OllamaAnalyzing: Sendable {
-    var model: String { get }
-    func analyze(rawTranscript: String) async throws -> OllamaAnalysis
-}
-
-extension OllamaAnalyzing {
-    var model: String {
-        OllamaClient.defaultModel
-    }
-}
-
-extension OllamaClient: OllamaAnalyzing {}
-
 @MainActor
 final class JournalPipeline {
     private let transcription: any TranscriptionServing
@@ -128,6 +115,8 @@ final class JournalPipeline {
             raw: rawTranscript,
             llmCleaned: analysis.cleanedText)
 
+        let reflection = await ollama.reflect(cleanedTranscript: cleanedTranscript)
+
         let entry = JournalEntry(
             id: UUID().uuidString,
             timestamp: Date(),
@@ -142,7 +131,8 @@ final class JournalPipeline {
             speechEngine: speechEngine,
             transcriptionMilliseconds: transcriptionMilliseconds,
             analysisMilliseconds: analysisMilliseconds,
-            cleanupFellBack: cleanedTranscript != trimmedLLM)
+            cleanupFellBack: cleanedTranscript != trimmedLLM,
+            reflection: reflection)
 
         try store.insert(entry)
         return entry

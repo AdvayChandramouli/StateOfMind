@@ -5,6 +5,18 @@ enum JournalStoreError: Error, Equatable {
     case entryNotFound
 }
 
+struct WeekDayMood: Equatable {
+    var day: Date
+    var averageSentiment: Double?
+}
+
+struct ResurfacedNote: Equatable {
+    var label: String
+    var day: Date
+    var entryID: String
+    var excerpt: String
+}
+
 @MainActor
 final class JournalStore {
     let container: ModelContainer
@@ -133,6 +145,78 @@ final class JournalStore {
         try context.save()
     }
 
+    /// Mean `sentimentScore` for entries on the calendar day of `day`. No entries returns nil.
+    func averageSentiment(on day: Date) throws -> Double? {
+        let dayEntries = try entries(on: day)
+        guard !dayEntries.isEmpty else {
+            return nil
+        }
+        let total = dayEntries.reduce(0.0) { $0 + $1.sentimentScore }
+        return total / Double(dayEntries.count)
+    }
+
+    /// Seven calendar days ending on the start of `now`'s day, oldest first. Empty days are nil.
+    func weekMoods(endingAt now: Date = .now) throws -> [WeekDayMood] {
+        let calendar = Calendar.current
+        let todayStart = calendar.startOfDay(for: now)
+        return try (0 ..< 7).map { offsetFromOldest in
+            let day = calendar.date(byAdding: .day, value: offsetFromOldest - 6, to: todayStart)!
+            return try WeekDayMood(day: day, averageSentiment: averageSentiment(on: day))
+        }
+    }
+
+    /// Newest note from this calendar day last week, else last year; otherwise nil.
+    func resurfacedNote(now: Date = .now) throws -> ResurfacedNote? {
+        let calendar = Calendar.current
+        let todayStart = calendar.startOfDay(for: now)
+
+        if let lastWeek = calendar.date(byAdding: .day, value: -7, to: todayStart),
+           let note = try resurfacedNote(label: "Last week", on: lastWeek)
+        {
+            return note
+        }
+
+        if let lastYear = calendar.date(byAdding: .year, value: -1, to: todayStart),
+           let note = try resurfacedNote(label: "A year ago", on: lastYear)
+        {
+            return note
+        }
+
+        return nil
+    }
+
+    /// Pins `id` and clears every other row. A missing id throws `entryNotFound`.
+    func pin(id: String) throws {
+        let targetID = id
+        let all = try context.fetch(FetchDescriptor<JournalEntry>())
+        guard all.contains(where: { $0.id == targetID }) else {
+            throw JournalStoreError.entryNotFound
+        }
+        for entry in all {
+            entry.isPinned = entry.id == targetID
+        }
+        try context.save()
+    }
+
+    /// Clears every pin and saves.
+    func clearPin() throws {
+        let all = try context.fetch(FetchDescriptor<JournalEntry>())
+        for entry in all {
+            entry.isPinned = false
+        }
+        try context.save()
+    }
+
+    /// The pinned row, or nil. If more than one is pinned, returns the newest.
+    func pinnedEntry() throws -> JournalEntry? {
+        let descriptor = FetchDescriptor<JournalEntry>(
+            predicate: #Predicate { entry in
+                entry.isPinned == true
+            },
+            sortBy: [SortDescriptor(\.timestamp, order: .reverse)])
+        return try context.fetch(descriptor).first
+    }
+
     /// Removes every journal row. Does not take or clear `AppPreferences`.
     /// Also deletes `pending/` and `stateofmind.store` (+ `-wal`/`-shm`) under the file root.
     func eraseAll() throws {
@@ -162,6 +246,24 @@ final class JournalStore {
     }
 
     // MARK: - Private
+
+    private func resurfacedNote(label: String, on day: Date) throws -> ResurfacedNote? {
+        guard let newest = try entries(on: day).last else {
+            return nil
+        }
+        return ResurfacedNote(
+            label: label,
+            day: Calendar.current.startOfDay(for: day),
+            entryID: newest.id,
+            excerpt: excerpt(from: newest.cleanedTranscript))
+    }
+
+    private func excerpt(from text: String) -> String {
+        guard text.count > 80 else {
+            return text
+        }
+        return String(text.prefix(80)) + "…"
+    }
 
     private var resolvedFileRootURL: URL? {
         if let fileRootURL {

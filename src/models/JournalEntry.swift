@@ -17,6 +17,8 @@ final class JournalEntry {
     var transcriptionMilliseconds: Int = 0
     var analysisMilliseconds: Int = 0
     var cleanupFellBack: Bool = false
+    var reflection: String = ""
+    var isPinned: Bool = false
 
     init(
         id: String,
@@ -32,7 +34,9 @@ final class JournalEntry {
         speechEngine: String = "",
         transcriptionMilliseconds: Int = 0,
         analysisMilliseconds: Int = 0,
-        cleanupFellBack: Bool = false)
+        cleanupFellBack: Bool = false,
+        reflection: String = "",
+        isPinned: Bool = false)
     {
         self.id = id
         self.timestamp = timestamp
@@ -48,5 +52,7 @@ final class JournalEntry {
         self.transcriptionMilliseconds = transcriptionMilliseconds
         self.analysisMilliseconds = analysisMilliseconds
         self.cleanupFellBack = cleanupFellBack
+        self.reflection = reflection
+        self.isPinned = isPinned
     }
 }

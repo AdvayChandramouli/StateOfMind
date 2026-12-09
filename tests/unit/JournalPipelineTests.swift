@@ -57,6 +57,7 @@ final class JournalPipelineTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(entry.transcriptionMilliseconds, 0)
         XCTAssertGreaterThanOrEqual(entry.analysisMilliseconds, 0)
         XCTAssertFalse(entry.cleanupFellBack)
+        XCTAssertEqual(entry.reflection, "")
 
         let storedEntries = try store.entriesForToday()
         XCTAssertEqual(storedEntries.count, 1)
@@ -157,6 +158,63 @@ final class JournalPipelineTests: XCTestCase {
         XCTAssertEqual(entry.transcriptionMilliseconds, 0)
         XCTAssertEqual(entry.analysisMilliseconds, 0)
         XCTAssertFalse(entry.cleanupFellBack)
+        XCTAssertEqual(entry.reflection, "")
+    }
+
+    func testProcessStoresOverriddenReflectionWithoutChangingCleanedText() async throws {
+        let ollama = ReflectingPipelineOllama(
+            analysis: OllamaAnalysis(
+                cleanedText: "I'm anxious about my job deadlines lately",
+                sentimentScore: -0.5,
+                thematicTags: ["work_stress"],
+                isHighRisk: false),
+            reflection: "What already feels heavy?")
+        let pipeline = makePipeline(
+            transcription: FixedPipelineTranscription(text: "um I feel really stressed about work"),
+            ollama: ollama)
+
+        let entry = try await pipeline.process(
+            audioURL: makeTempClip(),
+            durationSeconds: 1.5)
+
+        XCTAssertEqual(entry.reflection, "What already feels heavy?")
+        XCTAssertEqual(entry.cleanedTranscript, "I feel really stressed about work")
+        XCTAssertEqual(entry.rawTranscript, "um I feel really stressed about work")
+        XCTAssertEqual(entry.sentimentScore, -0.5)
+        XCTAssertEqual(entry.thematicTags, ["work_stress"])
+        XCTAssertTrue(entry.cleanupFellBack)
+        XCTAssertEqual(ollama.reflectedTranscript, "I feel really stressed about work")
+        XCTAssertEqual(try store.entriesForToday().count, 1)
+    }
+
+    func testProcessInsertsWhenReflectionIsEmpty() async throws {
+        let ollama = ReflectingPipelineOllama(analysis: Self.sampleAnalysis(), reflection: "")
+        let pipeline = makePipeline(
+            transcription: FixedPipelineTranscription(text: "um I feel burnout"),
+            ollama: ollama)
+
+        let entry = try await pipeline.process(
+            audioURL: makeTempClip(),
+            durationSeconds: 1)
+
+        XCTAssertEqual(ollama.reflectedTranscript, "I feel burnout")
+        XCTAssertEqual(entry.reflection, "")
+        XCTAssertEqual(entry.cleanedTranscript, "I feel burnout")
+        XCTAssertEqual(try store.entriesForToday().count, 1)
+    }
+
+    func testReflectionSanitizeKeepsFirstQuestionFromAdvice() {
+        let raw = """
+        You should take a walk and talk to a friend. Breathing will help you calm down.
+        What already felt lighter today?
+        """
+        XCTAssertEqual(ReflectionPrompt.sanitize(raw), "What already felt lighter today?")
+    }
+
+    func testReflectionSanitizeDropsQuestionLongerThan140() {
+        let question = String(repeating: "x", count: 140) + "?"
+        XCTAssertEqual(question.count, 141)
+        XCTAssertEqual(ReflectionPrompt.sanitize("  \(question)  "), "")
     }
 
     func testAnalysisFailureLeavesPendingBundleAndRemovesTempFile() async throws {
@@ -354,6 +412,32 @@ private struct FixedPipelineOllama: OllamaAnalyzing {
 
     func analyze(rawTranscript _: String) async throws -> OllamaAnalysis {
         analysis
+    }
+}
+
+private final class ReflectingPipelineOllama: OllamaAnalyzing, @unchecked Sendable {
+    let analysis: OllamaAnalysis
+    var model: String = OllamaClient.defaultModel
+    let reflection: String
+    private(set) var reflectedTranscript: String?
+
+    init(
+        analysis: OllamaAnalysis,
+        reflection: String,
+        model: String = OllamaClient.defaultModel)
+    {
+        self.analysis = analysis
+        self.reflection = reflection
+        self.model = model
+    }
+
+    func analyze(rawTranscript _: String) async throws -> OllamaAnalysis {
+        analysis
+    }
+
+    func reflect(cleanedTranscript: String) async -> String {
+        reflectedTranscript = cleanedTranscript
+        return reflection
     }
 }
 

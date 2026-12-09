@@ -31,11 +31,14 @@ final class SettingsWindowController {
 
         let win = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 400, height: 720),
-            styleMask: [.titled, .closable],
+            styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
             defer: false)
         win.title = "Settings"
         win.isReleasedWhenClosed = false
+        win.isOpaque = false
+        win.backgroundColor = .clear
+        win.titlebarAppearsTransparent = true
         win.center()
 
         let onDone = { [weak self] in

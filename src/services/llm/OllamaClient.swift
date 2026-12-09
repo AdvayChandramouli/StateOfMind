@@ -6,6 +6,22 @@ enum OllamaClientError: Error, Equatable {
     case decodingFailed
 }
 
+protocol OllamaAnalyzing: Sendable {
+    var model: String { get }
+    func analyze(rawTranscript: String) async throws -> OllamaAnalysis
+    func reflect(cleanedTranscript: String) async -> String
+}
+
+extension OllamaAnalyzing {
+    var model: String {
+        OllamaClient.defaultModel
+    }
+
+    func reflect(cleanedTranscript _: String) async -> String {
+        ""
+    }
+}
+
 struct OllamaClient {
     static let defaultModel = "llama3.2"
     static let defaultEndpoint = URL(string: "http://127.0.0.1:11434/api/generate")!
@@ -60,6 +76,35 @@ struct OllamaClient {
         }
     }
 
+    func reflect(cleanedTranscript: String) async -> String {
+        do {
+            var request = URLRequest(url: endpoint)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+
+            let body: [String: Any] = [
+                "model": model,
+                "system": ReflectionPrompt.system,
+                "prompt": cleanedTranscript,
+                "stream": false,
+            ]
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+            let (data, response) = try await urlSession.data(for: request)
+
+            guard let httpResponse = response as? HTTPURLResponse,
+                  (200 ... 299).contains(httpResponse.statusCode)
+            else {
+                return ""
+            }
+
+            let envelope = try JSONDecoder().decode(OllamaGenerateResponse.self, from: data)
+            return ReflectionPrompt.sanitize(envelope.response)
+        } catch {
+            return ""
+        }
+    }
+
     static func sanitizeJSONResponse(_ text: String) -> String {
         var result = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if result.hasPrefix("```json") {
@@ -73,6 +118,8 @@ struct OllamaClient {
         return result.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
+
+extension OllamaClient: OllamaAnalyzing {}
 
 private struct OllamaGenerateResponse: Decodable {
     let response: String

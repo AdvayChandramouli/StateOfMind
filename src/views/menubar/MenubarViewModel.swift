@@ -11,6 +11,10 @@ final class MenubarViewModel: ObservableObject {
     @Published private(set) var selectedTag: String?
     @Published private(set) var expandedEntryID: String?
     @Published private(set) var searchAllDays = false
+    @Published private(set) var weekMoods: [WeekDayMood] = []
+    @Published private(set) var pinnedEntry: JournalEntry?
+    @Published private(set) var resurfacedNote: ResurfacedNote?
+    @Published private(set) var averageSentiment: Double?
     @Published var searchQuery = ""
 
     private let store: JournalStore
@@ -110,11 +114,30 @@ final class MenubarViewModel: ObservableObject {
 
     /// No-op when the selected day is today.
     func selectNextDay() throws {
-        guard canSelectNextDay else { return }
-        guard let next = calendar.date(byAdding: .day, value: 1, to: selectedDay) else { return }
+        guard canSelectNextDay, let next = calendar.date(byAdding: .day, value: 1, to: selectedDay) else { return }
         selectedDay = calendar.startOfDay(for: next)
         expandedEntryID = nil
         try loadSelectedDayEntries()
+    }
+
+    /// Selects `day` and turns search-all off. Does not return to today.
+    func selectDay(_ day: Date) throws {
+        selectedDay = calendar.startOfDay(for: day)
+        searchAllDays = false
+        allDaysEntries = []
+        expandedEntryID = nil
+        try loadSelectedDayEntries()
+    }
+
+    /// Pins `id` through the store. A second pin replaces the published pinned entry.
+    func pinEntry(id: String) throws {
+        try store.pin(id: id)
+        pinnedEntry = try store.pinnedEntry()
+    }
+
+    func clearPinnedEntry() throws {
+        try store.clearPin()
+        pinnedEntry = try store.pinnedEntry()
     }
 
     func toggleExpanded(_ entry: JournalEntry) {
@@ -192,6 +215,9 @@ final class MenubarViewModel: ObservableObject {
         streak = try store.streak(endingAt: current)
         wordCountToday = try store.wordCountToday(now: current)
         showCrisisBanner = try store.hasHighRiskInLast24Hours(now: current)
+        weekMoods = try store.weekMoods(endingAt: current)
+        pinnedEntry = try store.pinnedEntry()
+        resurfacedNote = try store.resurfacedNote(now: current)
         try loadSelectedDayEntries()
         if searchAllDays {
             try loadAllDaysEntries()
@@ -200,6 +226,7 @@ final class MenubarViewModel: ObservableObject {
 
     private func loadSelectedDayEntries() throws {
         dayEntries = try Array(store.entries(on: selectedDay).reversed())
+        averageSentiment = try store.averageSentiment(on: selectedDay)
     }
 
     private func loadAllDaysEntries() throws {
