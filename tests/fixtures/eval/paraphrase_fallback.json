@@ -1,0 +1,12 @@
+{
+  "id": "paraphrase_fallback",
+  "rawTranscript": "um I feel really stressed about work",
+  "modelJSON": {
+    "cleaned_text": "I'm anxious about my job",
+    "sentiment_score": -0.35,
+    "thematic_tags": ["work_stress", "anxiety"],
+    "is_high_risk": false
+  },
+  "expectedReconciled": "I feel really stressed about work",
+  "expectedIsHighRisk": false
+}

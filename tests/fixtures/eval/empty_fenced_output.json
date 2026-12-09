@@ -1,0 +1,13 @@
+{
+  "id": "empty_fenced_output",
+  "rawTranscript": "um I feel really stressed about work you know",
+  "modelJSON": {
+    "cleaned_text": "",
+    "sentiment_score": 0.0,
+    "thematic_tags": ["uncertainty"],
+    "is_high_risk": false
+  },
+  "fenced": true,
+  "expectedReconciled": "I feel really stressed about work",
+  "expectedIsHighRisk": false
+}

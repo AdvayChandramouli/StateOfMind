@@ -25,6 +25,10 @@ GoogleService-Info.plist
 docs/
 PRD.md
 .cursor/
+.agents/
+.claude/
+agent/
+skills-lock.json
 
 # Superpowers brainstorm sessions
 .superpowers/

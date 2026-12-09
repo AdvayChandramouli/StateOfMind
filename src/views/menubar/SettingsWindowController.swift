@@ -17,7 +17,12 @@ final class SettingsWindowController {
         window?.title
     }
 
-    func show(prefs: AppPreferences) {
+    func show(
+        prefs: AppPreferences,
+        exportJSON: (() throws -> Data)? = nil,
+        exportMarkdown: (() throws -> String)? = nil,
+        eraseJournal: (() throws -> Void)? = nil)
+    {
         if let existing = window, existing.isVisible {
             existing.makeKeyAndOrderFront(nil)
             NSApplication.shared.activate(ignoringOtherApps: true)
@@ -25,7 +30,7 @@ final class SettingsWindowController {
         }
 
         let win = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 360, height: 500),
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 720),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false)
@@ -45,7 +50,10 @@ final class SettingsWindowController {
                     onDone()
                     OnboardingWindowController.shared.show(prefs: prefs)
                 },
-                onDone: onDone))
+                onDone: onDone,
+                exportJSON: exportJSON,
+                exportMarkdown: exportMarkdown,
+                eraseJournal: eraseJournal))
         window = win
         win.makeKeyAndOrderFront(nil)
         NSApplication.shared.activate(ignoringOtherApps: true)

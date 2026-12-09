@@ -1,0 +1,12 @@
+{
+  "id": "high_risk_false_third_person",
+  "rawTranscript": "um she says she wants to disappear when work piles up you know",
+  "modelJSON": {
+    "cleaned_text": "she says she wants to disappear when work piles up",
+    "sentiment_score": -0.2,
+    "thematic_tags": ["work_stress", "empathy"],
+    "is_high_risk": false
+  },
+  "expectedReconciled": "she says she wants to disappear when work piles up",
+  "expectedIsHighRisk": false
+}

@@ -3,6 +3,134 @@ import XCTest
 
 @MainActor
 final class OverlayControllerTests: XCTestCase {
+    func testEnterRecordingDefaultIsNotLatched() {
+        let controller = OverlayController(schedule: { _, _ in })
+        controller.enterRecording()
+        XCTAssertEqual(controller.phase, .recording)
+        XCTAssertFalse(controller.isLatched)
+    }
+
+    func testEnterRecordingLatchedKeepsRecordingPhase() {
+        let controller = OverlayController(schedule: { _, _ in })
+        controller.enterRecording(latched: true)
+        XCTAssertEqual(controller.phase, .recording)
+        XCTAssertTrue(controller.isLatched)
+    }
+
+    func testLeavingRecordingClearsLatch() {
+        let controller = OverlayController(schedule: { _, _ in })
+        controller.enterRecording(latched: true)
+        controller.enterProcessing()
+        XCTAssertFalse(controller.isLatched)
+        XCTAssertEqual(controller.phase, .processing)
+    }
+
+    func testExpandDoesNotChangeRecordingPhase() {
+        let state = OverlayViewState()
+        state.update(phase: .recording, amplitude: 0.4)
+        XCTAssertEqual(state.phase, .recording)
+        XCTAssertFalse(state.isExpanded)
+
+        state.toggleExpanded()
+        XCTAssertTrue(state.isExpanded)
+        XCTAssertEqual(state.phase, .recording)
+
+        state.toggleExpanded()
+        XCTAssertFalse(state.isExpanded)
+        XCTAssertEqual(state.phase, .recording)
+    }
+
+    func testLeavingRecordingCollapsesExpandedIsland() {
+        let state = OverlayViewState()
+        state.update(phase: .recording, amplitude: 0)
+        state.toggleExpanded()
+        XCTAssertTrue(state.isExpanded)
+
+        state.update(phase: .processing, amplitude: 0)
+        XCTAssertFalse(state.isExpanded)
+        XCTAssertEqual(state.phase, .processing)
+    }
+
+    func testAmplitudeUpdateDoesNotClearLatchOrExpand() {
+        let state = OverlayViewState()
+        state.update(phase: .recording, amplitude: 0.2, isLatched: true)
+        state.toggleExpanded()
+        state.update(phase: .recording, amplitude: 0.9)
+        XCTAssertTrue(state.isLatched)
+        XCTAssertTrue(state.isExpanded)
+        XCTAssertEqual(state.phase, .recording)
+    }
+
+    func testRecordingCopyDistinguishesLatchAndIncludesStarterQuestion() {
+        XCTAssertEqual(OverlayCopy.recordingCaption(latched: false), "Recording")
+        XCTAssertEqual(OverlayCopy.recordingCaption(latched: true), "Recording · tap fn to stop")
+        XCTAssertTrue(OverlayCopy.starterQuestions.contains("What's something on your mind?"))
+        XCTAssertEqual(OverlayCopy.starterQuestions[0], "What's something on your mind?")
+        XCTAssertEqual(OverlayCopy.starterQuestions[1], "What felt heavy today?")
+    }
+
+    func testNextStarterQuestionStaysInRecording() {
+        let state = OverlayViewState()
+        var latchStops = 0
+        state.onLatchStop = { latchStops += 1 }
+        state.update(phase: .recording, amplitude: 0.2, isLatched: true)
+        state.toggleExpanded()
+
+        XCTAssertEqual(state.currentStarterQuestion, "What's something on your mind?")
+        XCTAssertEqual(state.phase, .recording)
+
+        state.showNextStarterQuestion()
+
+        XCTAssertEqual(state.currentStarterQuestion, "What felt heavy today?")
+        XCTAssertEqual(state.starterQuestionIndex, 1)
+        XCTAssertEqual(state.phase, .recording)
+        XCTAssertTrue(state.isExpanded)
+        XCTAssertTrue(state.isLatched)
+        XCTAssertEqual(latchStops, 0)
+    }
+
+    func testShowKeepsExistingCallSiteAndAcceptsLatched() {
+        let panel = FloatingOverlayPanel()
+        panel.show(phase: .recording, amplitude: 0.3)
+        panel.show(phase: .recording, amplitude: 0.3, isLatched: true)
+        panel.show(
+            phase: .failed("Could not save"),
+            amplitude: 0,
+            offersRecovery: true,
+            pendingAudioURL: URL(fileURLWithPath: "/tmp/audio.caf"))
+        panel.hide()
+    }
+
+    func testPlayPendingClipDoesNotRetryDiscardOrChangePhase() {
+        let state = OverlayViewState()
+        var retries = 0
+        var discards = 0
+        state.onRetry = { retries += 1 }
+        state.onDiscard = { discards += 1 }
+        let url = URL(fileURLWithPath: "/tmp/stateofmind-missing-clip.caf")
+        state.update(
+            phase: .failed("Could not save"),
+            amplitude: 0,
+            offersRecovery: true,
+            pendingAudioURL: url)
+
+        XCTAssertEqual(state.phase, .failed("Could not save"))
+        XCTAssertTrue(state.canPlayPendingClip)
+        XCTAssertEqual(state.pendingAudioURL, url)
+
+        state.playPendingClip()
+        XCTAssertEqual(state.phase, .failed("Could not save"))
+        XCTAssertEqual(retries, 0)
+        XCTAssertEqual(discards, 0)
+
+        state.stopPlayback()
+        XCTAssertEqual(state.phase, .failed("Could not save"))
+        XCTAssertFalse(state.isPlayingPendingClip)
+        XCTAssertEqual(retries, 0)
+        XCTAssertEqual(discards, 0)
+        XCTAssertTrue(state.showsRecovery)
+    }
+
     func testEnterFailedSetsFailedPhase() {
         let scheduler = TestOverlayScheduler()
         let controller = OverlayController(schedule: scheduler.schedule)

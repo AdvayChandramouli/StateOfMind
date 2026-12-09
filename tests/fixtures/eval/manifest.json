@@ -1,0 +1,12 @@
+{
+  "promptVersion": "1",
+  "fixtures": [
+    "filler_near_verbatim",
+    "paraphrase_fallback",
+    "empty_fenced_output",
+    "high_risk_explicit",
+    "high_risk_false_metaphor",
+    "high_risk_false_past_tense",
+    "high_risk_false_third_person"
+  ]
+}
