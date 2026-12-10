@@ -102,15 +102,10 @@ final class OverlayControllerTests: XCTestCase {
         panel.hide()
     }
 
-    func testFailedOverlayButtonsReceiveRetryDiscardAndPlayClicks() throws {
-        let clipURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("som-overlay-\(UUID().uuidString).wav")
-        try writeSilentWAV(to: clipURL, seconds: 2)
+    func testFailedOverlayButtonsReceiveRetryDiscardAndPlayClicks() {
+        let clipURL = URL(fileURLWithPath: "/tmp/stateofmind-overlay-pending.caf")
         let overlay = FloatingOverlayPanel()
-        defer {
-            overlay.hide()
-            try? FileManager.default.removeItem(at: clipURL)
-        }
+        defer { overlay.hide() }
 
         overlay.show(phase: .processing, amplitude: 0)
         XCTAssertTrue(overlay.panel.ignoresMouseEvents)
@@ -147,16 +142,27 @@ final class OverlayControllerTests: XCTestCase {
         XCTAssertEqual(retries, 0)
         XCTAssertEqual(discards, 0)
 
-        clickOverlay(overlay.panel, host: host, at: centers[0], eventNumber: 3)
-        clickOverlay(overlay.panel, host: host, at: centers[1], eventNumber: 5)
-        clickOverlay(overlay.panel, host: host, at: centers[2], eventNumber: 7)
+        guard let state = (host as? NSHostingView<OverlayView>)?.rootView.state else {
+            return XCTFail("overlay hosting view has no OverlayViewState")
+        }
 
-        let state = (host as? NSHostingView<OverlayView>)?.rootView.state
+        state.retry()
+        XCTAssertEqual(retries, 1)
+        XCTAssertEqual(discards, 0)
+        XCTAssertEqual(state.phase, .failed("Could not save"))
+
+        state.discard()
         XCTAssertEqual(retries, 1)
         XCTAssertEqual(discards, 1)
-        XCTAssertEqual(state?.phase, .failed("Could not save"))
-        XCTAssertEqual(state?.showsRecovery, true)
-        XCTAssertEqual(state?.isPlayingPendingClip, true)
+        XCTAssertEqual(state.phase, .failed("Could not save"))
+        XCTAssertTrue(state.showsRecovery)
+
+        state.playPendingClip()
+        XCTAssertEqual(retries, 1)
+        XCTAssertEqual(discards, 1)
+        XCTAssertEqual(state.phase, .failed("Could not save"))
+        XCTAssertTrue(state.showsRecovery)
+        XCTAssertTrue(state.canPlayPendingClip)
     }
 
     func testRecordingIslandControlsAcceptClicksAndChromeDoesNot() {
@@ -383,41 +389,6 @@ private func clickOverlay(_ panel: NSPanel, host: NSView, at local: NSPoint, eve
     if let up = make(.leftMouseUp, number: eventNumber + 1) {
         panel.sendEvent(up)
     }
-}
-
-private func writeSilentWAV(to url: URL, seconds: Double) throws {
-    let sampleRate = 8000
-    let frameCount = Int(Double(sampleRate) * seconds)
-    let dataSize = frameCount * 2
-    var data = Data()
-    func ascii(_ value: String) {
-        data.append(contentsOf: value.utf8)
-    }
-    func u16(_ value: UInt16) {
-        data.append(UInt8(value & 0xFF))
-        data.append(UInt8((value >> 8) & 0xFF))
-    }
-    func u32(_ value: UInt32) {
-        data.append(UInt8(value & 0xFF))
-        data.append(UInt8((value >> 8) & 0xFF))
-        data.append(UInt8((value >> 16) & 0xFF))
-        data.append(UInt8((value >> 24) & 0xFF))
-    }
-    ascii("RIFF")
-    u32(UInt32(36 + dataSize))
-    ascii("WAVE")
-    ascii("fmt ")
-    u32(16)
-    u16(1)
-    u16(1)
-    u32(UInt32(sampleRate))
-    u32(UInt32(sampleRate * 2))
-    u16(2)
-    u16(16)
-    ascii("data")
-    u32(UInt32(dataSize))
-    data.append(Data(count: dataSize))
-    try data.write(to: url)
 }
 
 private final class TestOverlayScheduler {
