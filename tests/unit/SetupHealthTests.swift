@@ -187,7 +187,7 @@ final class SetupHealthTests: XCTestCase {
             userDefaults: userDefaults,
             environment: ["STATEOFMIND_OLLAMA_URL": "http://127.0.0.1:11434"])
         prefs.ollamaURL = "http://example.invalid:9"
-        let health = makeHealth(probeURL: SetupHealth.capturingProbe { probedURL = $0 })
+        let health = makeHealth(probeURL: { probedURL = $0 })
         _ = await health.check(prefs: prefs)
         let capturedURL = probedURL
         XCTAssertEqual(capturedURL, "http://127.0.0.1:11434")
@@ -229,7 +229,7 @@ private extension SetupHealthTests {
         mic: AVAuthorizationStatus = .authorized,
         accessibilityTrusted: Bool = true,
         existingFiles: Set<String> = [],
-        probeURL: @escaping (URL) async throws -> Void = { _ in },
+        probeURL: @escaping (String) async throws -> Void = { _ in },
         timeout: TimeInterval = 2) -> SetupHealth
     {
         SetupHealth(

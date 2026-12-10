@@ -19,21 +19,6 @@ struct SetupHealthRow: Equatable {
 struct SetupHealth {
     static let timeoutSeconds: TimeInterval = 2
 
-    /// Builds a probe closure that records the URL without Swift `URL` property
-    /// access. Those getters abort on macOS 15 / Xcode 26.3 as
-    /// `+[Swift.MainActor scheme]` when reached from an `@MainActor` test.
-    @inline(never)
-    static func capturingProbe(_ capture: @escaping (String) -> Void) -> (URL) async throws -> Void {
-        { url in
-            capture(Self.probeURLString(url))
-        }
-    }
-
-    @inline(never)
-    static func probeURLString(_ url: URL) -> String {
-        CFURLGetString(url as CFURL) as String? ?? ""
-    }
-
     static let microphoneName = "Microphone"
     static let accessibilityName = "Accessibility"
     static let whisperName = "Whisper"
@@ -42,14 +27,14 @@ struct SetupHealth {
     private let microphoneAuthorization: () -> AVAuthorizationStatus
     private let isAccessibilityTrusted: () -> Bool
     private let fileExists: (String) -> Bool
-    private let probeURL: (URL) async throws -> Void
+    private let probeURL: (String) async throws -> Void
     private let timeout: TimeInterval
 
     init(
         microphoneAuthorization: (() -> AVAuthorizationStatus)? = nil,
         isAccessibilityTrusted: (() -> Bool)? = nil,
         fileExists: ((String) -> Bool)? = nil,
-        probeURL: ((URL) async throws -> Void)? = nil,
+        probeURL: ((String) async throws -> Void)? = nil,
         timeout: TimeInterval = SetupHealth.timeoutSeconds)
     {
         self.microphoneAuthorization = microphoneAuthorization ?? {
@@ -60,7 +45,10 @@ struct SetupHealth {
         }
         self.fileExists = fileExists ?? Self.isRegularFile
         self.timeout = timeout
-        self.probeURL = probeURL ?? { url in
+        self.probeURL = probeURL ?? { raw in
+            guard let url = URL(string: raw) else {
+                throw URLError(.badURL)
+            }
             try await Self.defaultProbe(url: url, timeout: timeout)
         }
     }
@@ -151,7 +139,7 @@ struct SetupHealth {
         }
         do {
             try await Self.runWithTimeout(seconds: timeout) {
-                try await probeURL(url)
+                try await probeURL(trimmed)
             }
             return SetupHealthRow(name: Self.ollamaName, status: .ok, hint: "")
         } catch {
