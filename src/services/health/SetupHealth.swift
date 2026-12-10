@@ -19,10 +19,31 @@ struct SetupHealthRow: Equatable {
 struct SetupHealth {
     static let timeoutSeconds: TimeInterval = 2
 
-    /// Probe URL as a string. An `@MainActor` test that reads `URL` properties
-    /// aborts on macOS 15 / Xcode 26.3 (`+[Swift.MainActor scheme]`).
+    /// Builds a probe closure whose URL read stays in this module.
+    /// An `@MainActor` test that touches `URL` properties aborts on macOS 15 /
+    /// Xcode 26.3 (`+[Swift.MainActor scheme]`).
+    @inline(never)
+    static func capturingProbe(_ capture: @escaping (String) -> Void) -> (URL) async throws -> Void {
+        { url in
+            capture(Self.probeURLString(url))
+        }
+    }
+
+    @inline(never)
     static func probeURLString(_ url: URL) -> String {
-        url.absoluteString
+        var text = ""
+        if let scheme = url.scheme {
+            text += scheme
+            text += "://"
+        }
+        if let host = url.host {
+            text += host
+        }
+        if let port = url.port {
+            text += ":"
+            text += String(port)
+        }
+        return text
     }
 
     static let microphoneName = "Microphone"
