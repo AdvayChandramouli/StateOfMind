@@ -182,15 +182,17 @@ final class SetupHealthTests: XCTestCase {
     }
 
     func testOllamaProbesResolvedURL() async {
-        var probed: URL?
+        var probedURL = ""
         let prefs = AppPreferences(
             userDefaults: userDefaults,
             environment: ["STATEOFMIND_OLLAMA_URL": "http://127.0.0.1:11434"])
         prefs.ollamaURL = "http://example.invalid:9"
-        let health = makeHealth(probeURL: { url in probed = url })
+        let health = makeHealth(probeURL: { url in
+            probedURL = ollamaProbeString(url)
+        })
         _ = await health.check(prefs: prefs)
-        let probedURL = probed?.absoluteString
-        XCTAssertEqual(probedURL, "http://127.0.0.1:11434")
+        let capturedURL = probedURL
+        XCTAssertEqual(capturedURL, "http://127.0.0.1:11434")
     }
 
     func testHangingURLLoaderFinishesBecauseOfTimeout() async throws {
@@ -248,4 +250,24 @@ private extension SetupHealthTests {
         let rows = await(health ?? makeHealth()).check(prefs: prefs ?? makePrefs())
         return try XCTUnwrap(rows.first { $0.name == name })
     }
+}
+
+/// URL text for the Ollama probe assertion.
+/// Kept off `URL.absoluteString`: on macOS 15 / Xcode 26.3 an `@MainActor` test
+/// reaches that getter as `+[Swift.MainActor absoluteString]` and aborts.
+@inline(never)
+private func ollamaProbeString(_ url: URL) -> String {
+    var text = ""
+    if let scheme = url.scheme {
+        text += scheme
+        text += "://"
+    }
+    if let host = url.host {
+        text += host
+    }
+    if let port = url.port {
+        text += ":"
+        text += String(port)
+    }
+    return text
 }
