@@ -182,15 +182,14 @@ final class SetupHealthTests: XCTestCase {
     }
 
     func testOllamaProbesResolvedURL() async {
-        var probedURL = ""
         let prefs = AppPreferences(
             userDefaults: userDefaults,
             environment: ["STATEOFMIND_OLLAMA_URL": "http://127.0.0.1:11434"])
         prefs.ollamaURL = "http://example.invalid:9"
-        let health = makeHealth(probeURL: { probedURL = $0 })
+        let health = makeHealth()
         _ = await health.check(prefs: prefs)
-        let capturedURL = probedURL
-        XCTAssertEqual(capturedURL, "http://127.0.0.1:11434")
+        let probedURL = health.lastProbedURL
+        XCTAssertEqual(probedURL, "http://127.0.0.1:11434")
     }
 
     func testHangingURLLoaderFinishesBecauseOfTimeout() async throws {

@@ -29,6 +29,10 @@ struct SetupHealth {
     private let fileExists: (String) -> Bool
     private let probeURL: (String) async throws -> Void
     private let timeout: TimeInterval
+    /// The URL string passed to the probe. Tests read this instead of the probe
+    /// argument: touching that argument from an `@MainActor` test aborts on macOS 15.
+    private let probedRecord = ProbeRecord()
+    var lastProbedURL: String? { probedRecord.value }
 
     init(
         microphoneAuthorization: (() -> AVAuthorizationStatus)? = nil,
@@ -138,6 +142,7 @@ struct SetupHealth {
                 hint: "Start Ollama and pull the configured model.")
         }
         do {
+            probedRecord.value = trimmed
             try await Self.runWithTimeout(seconds: timeout) {
                 try await probeURL(trimmed)
             }
@@ -207,6 +212,12 @@ struct SetupHealth {
             }
         }
     }
+}
+
+/// Holds the last probed URL string so `SetupHealth` can stay a struct.
+private final class ProbeRecord {
+    var value: String?
+    nonisolated deinit {}
 }
 
 /// Resumes a continuation at most once so a timed-out probe cannot complete `check` twice.
