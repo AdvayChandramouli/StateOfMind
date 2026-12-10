@@ -354,7 +354,9 @@ private func overlayControlCenters(in host: NSView) -> [NSPoint] {
 
     var centers: [NSPoint] = []
     let sorted = frames.sorted { lhs, rhs in
-        if abs(lhs.midY - rhs.midY) > 8 { return lhs.midY < rhs.midY }
+        if abs(lhs.midY - rhs.midY) > 8 {
+            return lhs.midY < rhs.midY
+        }
         return lhs.midX < rhs.midX
     }
     for frame in sorted {

@@ -32,7 +32,9 @@ struct SetupHealth {
     /// The URL string passed to the probe. Tests read this instead of the probe
     /// argument: touching that argument from an `@MainActor` test aborts on macOS 15.
     private let probedRecord = ProbeRecord()
-    var lastProbedURL: String? { probedRecord.value }
+    var lastProbedURL: String? {
+        probedRecord.value
+    }
 
     init(
         microphoneAuthorization: (() -> AVAuthorizationStatus)? = nil,
