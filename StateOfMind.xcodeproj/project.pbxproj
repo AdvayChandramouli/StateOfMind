@@ -48,6 +48,8 @@
 		A10000130010EEE200F7E839 /* JournalEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000120010EEE200F7E839 /* JournalEntry.swift */; };
 		A10000150010EEE200F7E839 /* ModelContainerFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000140010EEE200F7E839 /* ModelContainerFactory.swift */; };
 		A10000170010EEE200F7E839 /* JournalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000160010EEE200F7E839 /* JournalStore.swift */; };
+		A10000910010EEE200F7E839 /* DemoJournalSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000900010EEE200F7E839 /* DemoJournalSeed.swift */; };
+		A10000930010EEE200F7E839 /* DemoJournalSeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000920010EEE200F7E839 /* DemoJournalSeedTests.swift */; };
 		A10000530010EEE200F7E839 /* AppPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000520010EEE200F7E839 /* AppPreferences.swift */; };
 		A10000550010EEE200F7E839 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000540010EEE200F7E839 /* OnboardingView.swift */; };
 		A10000570010EEE200F7E839 /* OnboardingWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000560010EEE200F7E839 /* OnboardingWindowController.swift */; };
@@ -104,6 +106,8 @@
 		A10000120010EEE200F7E839 /* JournalEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = JournalEntry.swift; path = src/models/JournalEntry.swift; sourceTree = "<group>"; };
 		A10000140010EEE200F7E839 /* ModelContainerFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ModelContainerFactory.swift; path = src/services/storage/ModelContainerFactory.swift; sourceTree = "<group>"; };
 		A10000160010EEE200F7E839 /* JournalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = JournalStore.swift; path = src/services/storage/JournalStore.swift; sourceTree = "<group>"; };
+		A10000900010EEE200F7E839 /* DemoJournalSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DemoJournalSeed.swift; path = src/services/storage/DemoJournalSeed.swift; sourceTree = "<group>"; };
+		A10000920010EEE200F7E839 /* DemoJournalSeedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DemoJournalSeedTests.swift; path = tests/unit/DemoJournalSeedTests.swift; sourceTree = "<group>"; };
 		A100001A0010EEE200F7E839 /* OllamaAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OllamaAnalysis.swift; path = src/models/OllamaAnalysis.swift; sourceTree = "<group>"; };
 		A100001C0010EEE200F7E839 /* OllamaPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OllamaPrompt.swift; path = src/services/llm/OllamaPrompt.swift; sourceTree = "<group>"; };
 		A100001E0010EEE200F7E839 /* OllamaClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OllamaClient.swift; path = src/services/llm/OllamaClient.swift; sourceTree = "<group>"; };
@@ -316,6 +320,7 @@
 			children = (
 				A10000140010EEE200F7E839 /* ModelContainerFactory.swift */,
 				A10000160010EEE200F7E839 /* JournalStore.swift */,
+				A10000900010EEE200F7E839 /* DemoJournalSeed.swift */,
 			);
 			name = storage;
 			sourceTree = "<group>";
@@ -397,6 +402,7 @@
 				A10000080010EEE200F7E839 /* StateOfMindTests.swift */,
 				A100000E0010EEE200F7E839 /* AppShellSmokeTests.swift */,
 				A10000180010EEE200F7E839 /* JournalStoreTests.swift */,
+				A10000920010EEE200F7E839 /* DemoJournalSeedTests.swift */,
 				A10000200010EEE200F7E839 /* OllamaAnalysisDecodingTests.swift */,
 				A10000220010EEE200F7E839 /* OllamaClientTests.swift */,
 				A10000260010EEE200F7E839 /* AudioRecorderTests.swift */,
@@ -583,6 +589,7 @@
 				A10000130010EEE200F7E839 /* JournalEntry.swift in Sources */,
 				A10000150010EEE200F7E839 /* ModelContainerFactory.swift in Sources */,
 				A10000170010EEE200F7E839 /* JournalStore.swift in Sources */,
+				A10000910010EEE200F7E839 /* DemoJournalSeed.swift in Sources */,
 				A100001B0010EEE200F7E839 /* OllamaAnalysis.swift in Sources */,
 				A100001D0010EEE200F7E839 /* OllamaPrompt.swift in Sources */,
 				A100001F0010EEE200F7E839 /* OllamaClient.swift in Sources */,
@@ -626,6 +633,7 @@
 				A10000090010EEE200F7E839 /* StateOfMindTests.swift in Sources */,
 				A100000F0010EEE200F7E839 /* AppShellSmokeTests.swift in Sources */,
 				A10000190010EEE200F7E839 /* JournalStoreTests.swift in Sources */,
+				A10000930010EEE200F7E839 /* DemoJournalSeedTests.swift in Sources */,
 				A10000210010EEE200F7E839 /* OllamaAnalysisDecodingTests.swift in Sources */,
 				A10000230010EEE200F7E839 /* OllamaClientTests.swift in Sources */,
 				A10000270010EEE200F7E839 /* AudioRecorderTests.swift in Sources */,

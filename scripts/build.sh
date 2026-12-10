@@ -9,9 +9,10 @@ CONFIGURATION="${CONFIGURATION:-Release}"
 APP_PATH="$BUILD_DIR/Build/Products/$CONFIGURATION/StateOfMind.app"
 
 usage() {
-  echo "Usage: $0 [build|run|test|clean]"
+  echo "Usage: $0 [build|run|seed|test|clean]"
   echo "  build   Build the app (default)"
   echo "  run     Build and launch"
+  echo "  seed    Build, relaunch, and replace demo journal rows"
   echo "  test    Run unit tests"
   echo "  clean   Remove build artifacts"
   exit 1
@@ -43,6 +44,15 @@ case "$CMD" in
     "$0" build
     echo "Launching StateOfMind..."
     open "$APP_PATH"
+    ;;
+  seed)
+    "$0" build
+    echo "Quitting StateOfMind if it is open..."
+    osascript -e 'tell application "StateOfMind" to quit' >/dev/null 2>&1 || true
+    pkill -x StateOfMind >/dev/null 2>&1 || true
+    sleep 0.4
+    echo "Seeding ten days of demo journal entries..."
+    open "$APP_PATH" --args --seed-demo
     ;;
   test)
     echo "Running unit tests..."

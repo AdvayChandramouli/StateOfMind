@@ -4,7 +4,7 @@ import SwiftUI
 
 @MainActor
 final class FloatingOverlayPanel {
-    private let panel: NSPanel
+    let panel: NSPanel
     private let viewState: OverlayViewState
     private var cancellables = Set<AnyCancellable>()
 
@@ -117,31 +117,45 @@ final class FloatingOverlayPanel {
     nonisolated deinit {}
 }
 
-/// Passes clicks through the island except overlay controls (`som-overlay-` buttons).
+/// Passes clicks through the island except overlay controls.
+/// `NSHostingView` hit-tests the whole island as itself, so button subviews never
+/// come back from `super.hitTest`. Match those frames and return this view so
+/// SwiftUI can run Retry, Discard, Play, and the recording controls.
 private final class OverlayHitTestingHostingView<Content: View>: NSHostingView<Content> {
     override func hitTest(_ point: NSPoint) -> NSView? {
-        guard let hit = super.hitTest(point), hit !== self else { return nil }
-        return isOverlayControl(hit) ? hit : nil
+        // `super` records which SwiftUI control was hit. Returning nil afterwards
+        // drops the click; returning `self` lets that recorded button run.
+        _ = super.hitTest(point)
+        let local = convert(point, from: superview)
+        return containsOverlayControl(at: local) ? self : nil
+    }
+
+    private func containsOverlayControl(at local: NSPoint) -> Bool {
+        var stack = subviews
+        while let view = stack.popLast() {
+            if isOverlayControl(view) {
+                let inView = view.convert(local, from: self)
+                if view.bounds.contains(inView) {
+                    return true
+                }
+            }
+            stack.append(contentsOf: view.subviews)
+        }
+        return false
     }
 
     private func isOverlayControl(_ view: NSView) -> Bool {
-        var node: NSView? = view
-        while let current = node, current !== self {
-            if current is NSControl {
-                return true
-            }
-            let identifier = current.identifier?.rawValue ?? ""
-            let accessibility = current.accessibilityIdentifier()
-            if identifier.hasPrefix("som-overlay-") || accessibility.hasPrefix("som-overlay-") {
-                return true
-            }
-            let typeName = String(describing: type(of: current))
-            if typeName.localizedCaseInsensitiveContains("button") {
-                return true
-            }
-            node = current.superview
+        if view is NSControl {
+            return true
         }
-        return false
+        let identifier = view.identifier?.rawValue ?? ""
+        let accessibility = view.accessibilityIdentifier()
+        if identifier.hasPrefix("som-overlay-") || accessibility.hasPrefix("som-overlay-") {
+            return true
+        }
+        let typeName = String(describing: type(of: view))
+        return typeName.localizedCaseInsensitiveContains("button")
+            || typeName.localizedCaseInsensitiveContains("focusring")
     }
 
     nonisolated deinit {}

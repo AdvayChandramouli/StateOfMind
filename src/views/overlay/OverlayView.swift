@@ -242,34 +242,15 @@ struct OverlayView: View {
                         .font(.callout.weight(.medium))
                 }
             case let .failed(message):
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) {
-                        Image(systemName: "exclamationmark.triangle")
-                            .foregroundStyle(.secondary)
-                        Text(message)
-                            .font(.callout.weight(.medium))
-                            .lineLimit(2)
-                    }
-                    .allowsHitTesting(false)
-
-                    if state.showsRecovery || state.canPlayPendingClip {
-                        HStack(spacing: 8) {
-                            if state.showsRecovery {
-                                Button("Retry", action: state.retry)
-                                    .buttonStyle(.borderedProminent)
-                                    .controlSize(.small)
-                                    .accessibilityIdentifier("som-overlay-retry")
-                                Button("Discard", action: state.discard)
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.small)
-                                    .accessibilityIdentifier("som-overlay-discard")
-                            }
-                            if state.canPlayPendingClip {
-                                pendingClipPlaybackButton
-                            }
-                        }
-                    }
-                }
+                FailedTakeIsland(
+                    message: message,
+                    showsRecovery: state.showsRecovery,
+                    canPlayPendingClip: state.canPlayPendingClip,
+                    isPlayingPendingClip: state.isPlayingPendingClip,
+                    onRetry: { state.retry() },
+                    onDiscard: { state.discard() },
+                    onPlay: { state.playPendingClip() },
+                    onStopPlayback: { state.stopPlayback() })
             case .hidden:
                 EmptyView()
             }
@@ -278,7 +259,7 @@ struct OverlayView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, state.phase == .recording && state.isExpanded ? 14 : 0)
         .frame(width: OverlayViewState.islandWidth, height: islandHeight)
-        .modifier(OverlayCapsuleBackground())
+        .modifier(OverlayPhaseChrome(phase: state.phase))
         .shadow(color: .black.opacity(0.2), radius: 20, y: 10)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: state.isExpanded)
     }
@@ -352,22 +333,137 @@ struct OverlayView: View {
             }
         }
     }
+}
+
+/// Failed take. The wash matches Settings (time of day, no mood). Glass stays on the buttons.
+private struct FailedTakeIsland: View {
+    let message: String
+    let showsRecovery: Bool
+    let canPlayPendingClip: Bool
+    let isPlayingPendingClip: Bool
+    let onRetry: () -> Void
+    let onDiscard: () -> Void
+    let onPlay: () -> Void
+    let onStopPlayback: () -> Void
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(.body)
+                    .foregroundStyle(Color.accent)
+                    .accessibilityHidden(true)
+                Text(message)
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+            }
+            .allowsHitTesting(false)
+
+            if showsRecovery || canPlayPendingClip {
+                recoveryActions
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
     @ViewBuilder
-    private var pendingClipPlaybackButton: some View {
-        if state.isPlayingPendingClip {
-            Button("Stop", action: state.stopPlayback)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .accessibilityLabel("Stop playback")
-                .accessibilityIdentifier("som-overlay-stop-playback")
+    private var recoveryActions: some View {
+        if #available(macOS 26.0, *), !reduceTransparency {
+            GlassEffectContainer(spacing: 8) {
+                recoveryButtons
+            }
         } else {
-            Button("Play", action: state.playPendingClip)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .accessibilityLabel("Play clip")
-                .accessibilityIdentifier("som-overlay-play")
+            recoveryButtons
         }
+    }
+
+    private var recoveryButtons: some View {
+        HStack(spacing: 8) {
+            if showsRecovery {
+                recoveryButton("Retry", prominent: true, identifier: "som-overlay-retry", action: onRetry)
+                recoveryButton("Discard", prominent: false, identifier: "som-overlay-discard", action: onDiscard)
+            }
+            if canPlayPendingClip {
+                if isPlayingPendingClip {
+                    recoveryButton(
+                        "Stop",
+                        prominent: false,
+                        identifier: "som-overlay-stop-playback",
+                        action: onStopPlayback)
+                        .accessibilityLabel("Stop playback")
+                } else {
+                    recoveryButton("Play", prominent: false, identifier: "som-overlay-play", action: onPlay)
+                        .accessibilityLabel("Play clip")
+                }
+            }
+        }
+    }
+
+    private func recoveryButton(
+        _ title: String,
+        prominent: Bool,
+        identifier: String,
+        action: @escaping () -> Void) -> some View
+    {
+        Button(action: action) {
+            Text(title)
+                .frame(maxWidth: .infinity, minHeight: 28)
+                .contentShape(Rectangle())
+        }
+        .modifier(OverlayRecoveryButtonStyle(prominent: prominent))
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+private struct OverlayRecoveryButtonStyle: ViewModifier {
+    var prominent: Bool
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *), !reduceTransparency {
+            if prominent {
+                content.buttonStyle(.glassProminent)
+            } else {
+                content.buttonStyle(.glass)
+            }
+        } else if prominent {
+            content.buttonStyle(.borderedProminent)
+        } else {
+            content.buttonStyle(.bordered)
+        }
+    }
+}
+
+private struct OverlayPhaseChrome: ViewModifier {
+    let phase: OverlayPhase
+
+    func body(content: Content) -> some View {
+        if case .failed = phase {
+            content.modifier(FailedOverlayChrome())
+        } else {
+            content.modifier(OverlayCapsuleBackground())
+        }
+    }
+}
+
+/// Living wash clipped to the island. Buttons own Liquid Glass.
+private struct FailedOverlayChrome: ViewModifier {
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        content
+            .background {
+                LivingBackground(
+                    atmosphere: LivingAtmosphere.make(now: .now, averageSentiment: nil))
+            }
+            .clipShape(shape)
+            .overlay {
+                shape.strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
+            }
     }
 }
 

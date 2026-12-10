@@ -134,10 +134,24 @@ final class AppEnvironment: ObservableObject {
     // MARK: - Lifecycle
 
     func start() {
+        seedDemoJournalIfRequested()
         hotkeyMonitor.start()
         restorePendingTake()
         beginOllamaIfLocal()
         observeTermination()
+    }
+
+    /// `--seed-demo` or `STATEOFMIND_SEED_DEMO=1` replaces `demo-` rows and reloads the menubar.
+    private func seedDemoJournalIfRequested() {
+        guard DemoJournalSeed.isRequested(), let store = liveStore else { return }
+        do {
+            let count = try DemoJournalSeed.apply(to: store)
+            let message = "StateOfMind seeded \(count) demo journal entries"
+            NSLog("%@", message)
+            print(message)
+        } catch {
+            NSLog("Demo journal seed failed: %@", String(describing: error))
+        }
     }
 
     func stop() {
