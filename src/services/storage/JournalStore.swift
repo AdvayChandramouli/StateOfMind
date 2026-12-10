@@ -284,4 +284,6 @@ final class JournalStore {
         }
         return nil
     }
+
+    nonisolated deinit {}
 }

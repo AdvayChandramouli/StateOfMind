@@ -404,4 +404,6 @@ final class AppEnvironment: ObservableObject {
         let base = prefs.resolvedOllamaURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         return URL(string: base + "/api/generate") ?? OllamaClient.defaultEndpoint
     }
+
+    nonisolated deinit {}
 }

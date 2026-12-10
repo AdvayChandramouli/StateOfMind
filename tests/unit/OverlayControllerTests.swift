@@ -153,9 +153,6 @@ final class OverlayControllerTests: XCTestCase {
     }
 
     func testCompletePhaseSchedulesDismiss() {
-        // #region agent log
-        agentDebugLog("H1,H2,H4", "OverlayControllerTests.swift:testCompletePhaseSchedulesDismiss", "entered sync test")
-        // #endregion
         let scheduler = TestOverlayScheduler()
         let controller = OverlayController(schedule: scheduler.schedule)
 
@@ -169,9 +166,6 @@ final class OverlayControllerTests: XCTestCase {
     }
 
     func testFailedRecordingStartReleasedDuringStartResetsInteraction() async throws {
-        // #region agent log
-        agentDebugLog("H2,H3,H4", "OverlayControllerTests.swift:testFailedRecordingStart", "entered async test")
-        // #endregion
         let startGate = RecordingStartGate()
         let recorder = AudioRecorder(
             controller: StubAudioRecorderController(),
@@ -182,9 +176,6 @@ final class OverlayControllerTests: XCTestCase {
             transcription: TranscriptionRouter(),
             ollama: OllamaClient(),
             store: store)
-        // #region agent log
-        agentDebugLog("H3", "OverlayControllerTests.swift:testFailedRecordingStart", "about to construct AppKit panel")
-        // #endregion
         let environment = AppEnvironment(
             recorder: recorder,
             hotkeyMonitor: HotkeyMonitor(),

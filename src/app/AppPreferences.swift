@@ -78,4 +78,6 @@ final class AppPreferences: ObservableObject {
         guard let v = envOverrides[key], !v.isEmpty else { return nil }
         return v
     }
+
+    nonisolated deinit {}
 }

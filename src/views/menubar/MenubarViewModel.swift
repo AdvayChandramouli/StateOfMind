@@ -250,4 +250,6 @@ final class MenubarViewModel: ObservableObject {
         }
         return entry.thematicTags.contains { $0.localizedCaseInsensitiveContains(query) }
     }
+
+    nonisolated deinit {}
 }

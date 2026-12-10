@@ -101,6 +101,7 @@ final class AudioRecorder: ObservableObject {
         }
     }
 
+    nonisolated deinit {}
 }
 
 final class AVAudioEngineRecorder: AudioRecorderControlling {
@@ -153,4 +154,6 @@ final class AVAudioEngineRecorder: AudioRecorderControlling {
         let rms = sqrt(sum / Float(frameLength))
         return min(1, max(0, Double(rms) * 8))
     }
+
+    nonisolated deinit {}
 }

@@ -95,6 +95,8 @@ final class OverlayController: ObservableObject {
             action()
         }
     }
+
+    nonisolated deinit {}
 }
 
 @MainActor
@@ -212,6 +214,8 @@ final class OverlayViewState: ObservableObject {
         clipPlayer.stop()
         isPlayingPendingClip = false
     }
+
+    nonisolated deinit {}
 }
 
 struct OverlayView: View {
@@ -404,7 +408,8 @@ private struct WaveformView: View {
 
 /// Plays a pending take's audio file without touching retry, discard, or overlay phase.
 private final class OverlayClipPlayer: NSObject, AVAudioPlayerDelegate {
-    private var player: AVAudioPlayer?
+    // Last reference is exclusive in deinit. Avoids the MainActor deinit back-deploy thunk.
+    private nonisolated(unsafe) var player: AVAudioPlayer?
     var onFinish: (() -> Void)?
 
     @discardableResult
@@ -427,7 +432,7 @@ private final class OverlayClipPlayer: NSObject, AVAudioPlayerDelegate {
         player = nil
     }
 
-    deinit {
+    nonisolated deinit {
         player?.delegate = nil
         player?.stop()
     }

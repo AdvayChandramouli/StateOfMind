@@ -113,6 +113,8 @@ final class FloatingOverlayPanel {
             && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         panel.setFrame(rect, display: true, animate: shouldAnimate)
     }
+
+    nonisolated deinit {}
 }
 
 /// Passes clicks through the island except overlay controls (`som-overlay-` buttons).
@@ -141,4 +143,6 @@ private final class OverlayHitTestingHostingView<Content: View>: NSHostingView<C
         }
         return false
     }
+
+    nonisolated deinit {}
 }

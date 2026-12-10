@@ -55,4 +55,6 @@ final class JournalEntry {
         self.reflection = reflection
         self.isPinned = isPinned
     }
+
+    nonisolated deinit {}
 }

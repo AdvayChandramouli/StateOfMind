@@ -228,4 +228,6 @@ private final class SetupHealthTimeoutGate: @unchecked Sendable {
             pending.resume(throwing: error)
         }
     }
+
+    nonisolated deinit {}
 }

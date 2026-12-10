@@ -11,8 +11,9 @@ final class HotkeyMonitor {
     var isBusy: () -> Bool = { false }
 
     private let now: () -> TimeInterval
-    private var globalMonitor: Any?
-    private var localMonitor: Any?
+    // Last reference is exclusive in deinit. Avoids the MainActor deinit back-deploy thunk.
+    private nonisolated(unsafe) var globalMonitor: Any?
+    private nonisolated(unsafe) var localMonitor: Any?
     private var isPressed = false
     private var session = CaptureSession()
     private var tapTimeout: DispatchWorkItem?
@@ -85,7 +86,7 @@ final class HotkeyMonitor {
         }
     }
 
-    deinit {
+    nonisolated deinit {
         if let globalMonitor {
             NSEvent.removeMonitor(globalMonitor)
         }

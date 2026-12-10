@@ -43,4 +43,6 @@ final class OnboardingWindowController {
         window?.close()
         window = nil
     }
+
+    nonisolated deinit {}
 }

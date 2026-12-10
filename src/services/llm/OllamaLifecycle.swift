@@ -89,6 +89,8 @@ final class OllamaLifecycle {
             throw OllamaLifecycleError.pullFailed
         }
     }
+
+    nonisolated deinit {}
 }
 
 // MARK: - Default process runner (unused by tests)
@@ -180,6 +182,8 @@ private final class LaunchedOllamaProcess: OllamaSpawnedProcess {
         guard process.isRunning else { return }
         process.terminate()
     }
+
+    nonisolated deinit {}
 }
 
 enum OllamaPortProbe {

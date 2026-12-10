@@ -8,16 +8,7 @@ final class AudioRecorderTests: XCTestCase {
     }
 
     func testInitialStateIsIdle() {
-        // #region agent log
-        agentDebugLog(
-            "H1,H2,H4",
-            "AudioRecorderTests.swift:testInitialStateIsIdle",
-            "entered synchronous main-actor test")
-        // #endregion
         let recorder = makeRecorder(controller: MockAudioRecorderController())
-        // #region agent log
-        agentDebugLog("H2", "AudioRecorderTests.swift:testInitialStateIsIdle", "constructed recorder")
-        // #endregion
         XCTAssertEqual(recorder.state, .idle)
         XCTAssertEqual(recorder.normalizedAmplitude, 0)
     }

@@ -179,4 +179,6 @@ final class JournalPipeline {
         }
         return rawTranscript
     }
+
+    nonisolated deinit {}
 }

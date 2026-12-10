@@ -66,4 +66,6 @@ final class SettingsWindowController {
         window?.close()
         window = nil
     }
+
+    nonisolated deinit {}
 }

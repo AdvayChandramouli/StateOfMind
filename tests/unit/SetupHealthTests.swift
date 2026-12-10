@@ -189,7 +189,8 @@ final class SetupHealthTests: XCTestCase {
         prefs.ollamaURL = "http://example.invalid:9"
         let health = makeHealth(probeURL: { url in probed = url })
         _ = await health.check(prefs: prefs)
-        XCTAssertEqual(probed?.absoluteString, "http://127.0.0.1:11434")
+        let probedURL = probed?.absoluteString
+        XCTAssertEqual(probedURL, "http://127.0.0.1:11434")
     }
 
     func testHangingURLLoaderFinishesBecauseOfTimeout() async throws {
