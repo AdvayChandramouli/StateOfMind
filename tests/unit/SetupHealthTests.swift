@@ -188,7 +188,7 @@ final class SetupHealthTests: XCTestCase {
             environment: ["STATEOFMIND_OLLAMA_URL": "http://127.0.0.1:11434"])
         prefs.ollamaURL = "http://example.invalid:9"
         let health = makeHealth(probeURL: { url in
-            probedURL = ollamaProbeString(url)
+            probedURL = SetupHealth.probeURLString(url)
         })
         _ = await health.check(prefs: prefs)
         let capturedURL = probedURL
@@ -250,24 +250,4 @@ private extension SetupHealthTests {
         let rows = await(health ?? makeHealth()).check(prefs: prefs ?? makePrefs())
         return try XCTUnwrap(rows.first { $0.name == name })
     }
-}
-
-/// URL text for the Ollama probe assertion.
-/// Kept off `URL.absoluteString`: on macOS 15 / Xcode 26.3 an `@MainActor` test
-/// reaches that getter as `+[Swift.MainActor absoluteString]` and aborts.
-@inline(never)
-private func ollamaProbeString(_ url: URL) -> String {
-    var text = ""
-    if let scheme = url.scheme {
-        text += scheme
-        text += "://"
-    }
-    if let host = url.host {
-        text += host
-    }
-    if let port = url.port {
-        text += ":"
-        text += String(port)
-    }
-    return text
 }

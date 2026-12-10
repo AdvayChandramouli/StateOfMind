@@ -19,6 +19,12 @@ struct SetupHealthRow: Equatable {
 struct SetupHealth {
     static let timeoutSeconds: TimeInterval = 2
 
+    /// Probe URL as a string. An `@MainActor` test that reads `URL` properties
+    /// aborts on macOS 15 / Xcode 26.3 (`+[Swift.MainActor scheme]`).
+    static func probeURLString(_ url: URL) -> String {
+        url.absoluteString
+    }
+
     static let microphoneName = "Microphone"
     static let accessibilityName = "Accessibility"
     static let whisperName = "Whisper"
